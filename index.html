@@ -1,0 +1,124 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Jujutsu Kaisen High School</title>
+<style>
+@font-face{font-family:Fight;src:url(BebasNeue_400Regular.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#100f14;color:#fff6e7;font:16px/1.4 system-ui}button,select{font:inherit;color:inherit;background:#242128;border:1px solid #504750;border-radius:8px;padding:10px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:active{filter:brightness(1.5)}header,nav,.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding:14px 5%;border-bottom:1px solid #393039}header b,h1,h2,.go,.big{font:normal 34px/1 Fight;letter-spacing:1px}em,small{color:#ff9d68;font-style:normal}small{font:bold 12px monospace;letter-spacing:1px}main{max-width:1280px;padding:22px 4%;margin:auto}.banner{background-size:cover;background-position:center;position:relative;isolation:isolate;overflow:hidden;border-radius:14px;padding:4%;min-height:320px;display:flex;align-items:center}.banner:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0c0a11fa,#100b149c 45%,#110d1422);z-index:-1}.banner div{max-width:51%}h1{font-size:clamp(48px,6vw,90px);margin:13px 0}h2{margin:22px 0 12px}.banner img{position:absolute;bottom:6%;right:22%;height:76%;width:26%;object-fit:contain;filter:drop-shadow(0 14px 9px #120b18)}.banner img:last-child{right:1%;transform:scaleX(-1)}.go{font-size:25px;background:#ff8351;border:0;color:#1f1010;padding:13px 25px}.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.grid button{background-position:center;background-size:cover;min-height:116px;display:flex;justify-content:space-between;flex-direction:column;text-align:left;text-shadow:0 2px 5px black}.grid button.current{outline:2px solid #ff8953}.grid b{font:22px Fight}.grid span{font:12px monospace}.grid button:disabled{filter:saturate(.3);opacity:.65}
+#battle,#result{position:fixed;inset:0;background:#101017;touch-action:none;user-select:none;overflow:hidden}canvas{width:100%;height:100%;object-fit:fill}.bar{position:absolute;inset:0 0 auto;padding:9px 3%;background:#0e0c16bc;font-size:14px}.bar div{width:32%}progress{display:block;width:100%;accent-color:#ff784b}.bar div:last-of-type{text-align:right}.bar div:last-of-type progress{direction:rtl;accent-color:#63cce8}#stick,#keys,#magic,#energy{position:absolute;bottom:4%;touch-action:none}#stick{left:4%;width:min(25vh,140px);aspect-ratio:1;border:2px solid #ffffff70;border-radius:50%;background:#121020a6;display:grid;place-items:center}#stick i{width:48%;aspect-ratio:1;border-radius:50%;background:radial-gradient(at 30% 25%,#ffc396,#a64425);pointer-events:none}#keys{right:3%;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:32%}#keys button{padding:5px;background:#161325e8;font-weight:bold;min-height:11vh;font-size:clamp(12px,2vw,19px);touch-action:none}#keys button:last-child{background:#672e2d}#energy{left:27%;width:20%;font:13px monospace;text-shadow:0 2px 5px black}#energy progress{accent-color:#57dafa}#magic{left:49%;border-radius:50%;width:min(14vw,21vh,100px);aspect-ratio:1;background:radial-gradient(#12419e,#151628);box-shadow:0 0 25px #20a9ff;border:2px solid #8af4ff;font:bold 14px system-ui;touch-action:none}#result{display:grid;place-items:center;text-align:center;background:#090916ed;padding:16px;overflow:auto}#result h1{font-size:clamp(38px,9vh,90px)}#rotate{display:none}select{max-width:100%;margin:4px 0}#practice{margin:14px 0}#practice label{display:inline-grid;margin:4px 10px 4px 0}#note{color:#f9ab83} [hidden]{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:repeat(3,1fr)}header b{font-size:26px}header button{font-size:13px;padding:8px}.banner{align-items:end;padding-top:200px}.banner div{max-width:100%;width:100%}.banner img{top:10px;height:175px;width:42%;right:48%}.banner img:last-child{right:7%}.banner:before{background:linear-gradient(0deg,#100f14 25%,#110f14c4 54%,transparent)}.grid b{font-size:18px}.grid button{padding:6px}.go{width:100%}.bar{font-size:12px}.bar button{padding:5px}}
+@media(orientation:portrait){#rotate{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#100f14;z-index:4}}
+
+.matchPanel{border:1px solid #434254;background:#181922;border-radius:12px;overflow:hidden}
+.matchArt{aspect-ratio:4;background-color:#0b1423}
+.details{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 24px}
+.details h1{font-size:40px;margin:4px 0}
+.details p{margin:0;color:#dedce7}
+.go{white-space:nowrap}
+.grid{grid-template-columns:repeat(4,1fr)}
+.grid button{min-height:132px}
+.grid b{font-size:23px}
+@media(max-width:850px){.details{display:block;padding:14px}.details p{margin:8px 0 14px}.details h1{font-size:30px}.grid{grid-template-columns:repeat(2,1fr)}.grid b{font-size:20px}.grid button{padding:10px;min-height:112px}header b{font-size:20px}header em{display:block}.matchArt{aspect-ratio:3.7}}
+
+#mapPreview{background-position:center;background-size:cover;aspect-ratio:2;width:25%;flex:none;position:relative;overflow:hidden;border-color:#796357}
+#mapPreview:after{content:"Preview map";position:absolute;bottom:0;left:0;right:0;background:#080913bc;padding:4px;font-size:13px}
+#mapDialog{background:#11131c;color:white;border:1px solid #645451;border-radius:10px;max-width:min(96vw,1280px);padding:12px}
+#mapDialog::backdrop{background:#040615e6}
+#where{margin:6px 0;font-size:26px}
+#landscape{display:block;max-width:100%;width:1150px;max-height:78dvh;object-fit:contain;margin-top:8px}
+.grid button small{display:block;font-size:11px;color:#ffe2b1;margin-bottom:5px;letter-spacing:.3px}
+.grid button:disabled{filter:saturate(.78);opacity:.83}
+.grid button{min-height:165px}
+.details>div{flex:1}
+@media(max-width:850px){#mapPreview{float:right;width:36%;margin:0 0 6px 10px}.details h1{font-size:26px}.details p{clear:both}.grid button{min-height:142px}}
+.bar output{display:block;font-size:clamp(10px,1.6vw,16px);font-weight:700;font-variant-numeric:tabular-nums;color:#ffdbad}.bar div:last-of-type output{color:#a6ecff}#keys button{min-width:0;overflow-wrap:anywhere;line-height:1.05;font-size:clamp(10px,1.65vw,17px)}#keys{grid-template-columns:repeat(2,minmax(0,1fr))}.bar b{font-size:clamp(10px,1.65vw,17px)}#jump{position:absolute;bottom:15%;left:calc(6% + min(25vh,140px));height:min(15vh,80px);aspect-ratio:1;border-radius:50%;border:2px solid #9df4ff;background:radial-gradient(#205274,#0b1225ed);color:white;font:bold clamp(10px,2.8vh,16px) system-ui;padding:0;touch-action:none;box-shadow:0 0 16px #28caff55}#jump:active{background:#287c99}#jump span{display:block;font-size:1.35em}#keys,#stick,#jump{opacity:.70}#keys:active,#stick:active,#jump:active{opacity:1}#keys{bottom:1.5%;gap:4px}#keys button{min-height:10vh}#practice{padding:14px;background:#14141f;border:1px solid #373445;border-radius:16px}#practice h2{margin:0;font-size:26px}#picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;margin-top:10px}#practice label{display:grid;grid-template-columns:minmax(0,1fr);margin:0;position:relative;min-width:0}#picks img{width:100%;height:104px;object-fit:contain;background:radial-gradient(ellipse at bottom,#236587,#0b111f);border-radius:8px}#picks #rival{transform:scaleX(-1);background:radial-gradient(ellipse at bottom,#923943,#180f1d)}#picks #place{object-fit:cover}#picks span{position:absolute;top:5px;left:6px;background:#0b0a13db;padding:3px 6px;font:bold 11px system-ui;z-index:1;border-radius:4px}#picks select{width:100%;font-size:14px;padding:8px 4px;min-width:0}#spar{align-self:stretch;margin:0;min-width:0}#battle:is(.cinema,.ritual) :is(.bar,#keys,#stick,#magic,#energy,#jump,#block,#purple,#summon){visibility:hidden}
+@media(max-width:850px){#picks{grid-template-columns:repeat(2,minmax(0,1fr))}#picks label:last-of-type{grid-column:1/-1;grid-template-columns:28% 72%;align-items:center}#picks #place{height:45px}#spar{grid-column:1/-1;padding:10px}#picks img{height:114px;padding-top:18px;box-sizing:border-box}#picks #place{padding:0}#available{font-size:11px}#picks select{font-size:12px}}
+#block{position:absolute;bottom:15%;left:38%;width:10%;height:min(14vh,76px);border:2px solid #83efcc;border-radius:16px;background:#092b30ed;color:#dbfff6;touch-action:none;padding:0;font:bold clamp(10px,2.7vh,16px) system-ui;user-select:none}
+#block svg{display:block;margin:auto;height:45%;fill:#66efc644;stroke:currentColor;stroke-width:2}
+#block[aria-pressed=true]{background:#52ffd3;color:#042a30;box-shadow:0 0 18px #54efc9aa}
+/* Keep roster badges inside the menu, below both game screens. */
+#picks{isolation:isolate}
+#battle{z-index:10}
+#result{z-index:20}
+body:has(#battle:not([hidden])) #practice{visibility:hidden;pointer-events:none}
+#result:has(.victoryLine){background:radial-gradient(ellipse at top,#182952f5,#080717fa 80%)}
+#result:has(.victoryLine) h1{margin:.08em 0 .2em}
+.victoryLine{display:grid;justify-items:center;gap:4px;padding:1.4vh 16px;border-block:1px solid #93ccff45}
+.victoryLine b{color:#92ddff;letter-spacing:.24em;font-size:11px}
+.victoryLine q{font:bold italic clamp(24px,6vh,57px) Georgia,serif;color:white;text-shadow:0 0 22px #558aff}
+#replayVoice{font-size:13px;padding:5px 12px;background:#142349;border-color:#698be0}
+#actions{position:absolute;bottom:max(1.5%,env(safe-area-inset-bottom));right:max(3%,env(safe-area-inset-right));width:min(32%,380px);display:grid;gap:clamp(4px,.9vh,8px);pointer-events:none}
+#actions button{pointer-events:auto;touch-action:none}
+#actions #keys{position:static;width:100%;gap:inherit;opacity:.9}
+#actions #keys button{min-height:clamp(36px,10vh,70px);padding:3px;border-radius:10px}
+#specials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:inherit;direction:rtl;align-items:end}
+#specials button{direction:ltr;min-height:clamp(36px,8.5vh,55px);padding:3px 2px;background:linear-gradient(#94334b,#52152b);border:1px solid #ffac89;border-radius:10px;box-shadow:inset 0 1px #ffffff29,0 2px 6px #08050b55;color:white;font:800 clamp(10px,1.42vw,16px)/1.05 system-ui;text-shadow:0 1px 2px #160c18}
+#specials :is(#purple,#rika){background:linear-gradient(#6936a9,#361960);border-color:#d5abff}
+#specials #summon{background:linear-gradient(#453680,#261941);border-color:#c2acf7}
+#specials #signature{order:-1}#specials small{display:block;margin-top:2px;font:700 clamp(9px,1.05vw,12px)/1 system-ui;letter-spacing:0;color:#ffdda8}
+#specials button:disabled{background:#211d30ec;opacity:.92;border-color:#897e9c}
+#specials button:active{transform:translateY(1px)}
+#battle:is(.cinema,.ritual) #actions{visibility:hidden}
+#battle #magic{width:min(12vw,16vh,84px);left:50%;font-size:clamp(10px,1.4vw,14px);line-height:1.05;padding:2px}
+/* Keep all input bindings and move only the red duplicate into the lower grid. */
+#actions:is([data-replace-key="2"],[data-replace-key="3"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#actions:is([data-replace-key="2"],[data-replace-key="3"]) :is(#keys,#specials){display:contents}
+#actions:is([data-replace-key="2"],[data-replace-key="3"]) #keys button{opacity:.9;grid-row:2}
+#actions:is([data-replace-key="2"],[data-replace-key="3"]) #keys button:nth-child(n+3){grid-row:3}
+#actions[data-replace-key="2"] #keys button:nth-child(3),#actions[data-replace-key="3"] #keys button:nth-child(4){display:none}
+#actions[data-replace-key="2"] #keys button:nth-child(4){grid-column:2}
+#actions[data-replace-key="2"] #signature{grid-area:3/1}
+#actions[data-replace-key="3"] #signature{grid-area:3/2}
+#actions[data-replace-key="2"] #summon{grid-area:1/2}
+#actions[data-replace-key="3"] #curse{grid-area:1/2}
+#specials #curse{background:linear-gradient(145deg,#080711,#291844);border-color:#b999ff;box-shadow:inset 0 0 10px #8f5dff48}
+#specials #curse small{color:#d5baff}
+#specials #curse.active{opacity:1;border-color:white;box-shadow:0 0 12px #af5cff}
+</style><link rel="stylesheet" href="player.css?v=guard2">
+<body><section id="gate" aria-label="Player access">
+ <div class="entry">
+  <div class="mark">JUJUTSU <em>KAISEN</em><br>HIGH SCHOOL</div>
+  <div id="chooseMode" hidden>
+   <h2>Choose your profile</h2>
+   <button class="go" id="guestBtn">Guest mode <span>→</span></button>
+   <div id="googleSlot"><button type="button" disabled>Sign in with Google</button></div>
+   <p id="googleHint" role="status">Choose a mode.</p>
+   <label id="emailPermission" hidden><input type="checkbox" id="shareEmail"> Include my Google email in the sign-in alert to the game owner.</label>
+  </div>
+  <form hidden id="nameForm">
+   <small id="accountLabel"></small><h2>What should we call you?</h2>
+   <input id="nickname" required maxlength="18" autocomplete="nickname" placeholder="Player name">
+   <p>Your opponent sees your nickname. This browser will remember your profile.</p>
+   <button class="go" type="submit">Play <span>→</span></button>
+   <button type="button" id="changeMode">Switch profile</button>
+   <button type="button" id="signOut" hidden>Sign out of this game</button>
+  </form>
+  <div id="gateStatus" role="status">Opening your profile…</div>
+ </div>
+</section>
+<header><b>JUJUTSU KAISEN <em>HIGH SCHOOL</em></b><nav><button id="arcade">Story</button><button id="audio">Sound on</button></nav></header>
+<main><section id="lobby">
+ <div class="row"><div><small id="playerLabel"></small><h2>Online duel</h2></div><button id="switchUser">Profile</button></div>
+ <a class="go" style="display:inline-block;text-decoration:none" href="https://ember-circuit-18-pp.lastwaffle2.chatgpt.site/">Host or join on the live site ↗</a><div id="roomForm" hidden>
+ <div class="duelSetup">
+ <label>Fighter<select id="netFighter"></select></label>
+ <label>Host arena<select id="netMap"></select></label>
+ <button id="host" class="go">Host room</button>
+ <div class="joinRow"><input aria-label="Room code" id="roomCode" maxlength="7" placeholder="Room code" autocomplete="off"><button id="join">Join</button></div>
+ </div>
+ <p>2 players · 3 rounds · 90 seconds each · 2,000 HP each. Online moves use balanced damage. The host picks the arena.</p>
+ </div>
+ <div id="waiting" hidden>
+ <small>ROOM CODE</small><div class="roomLine"><strong id="pin"></strong><button id="copyRoom">Copy invite</button></div>
+ <p id="matchInfo"></p><button class="go" id="launch" hidden>Start match</button> <button id="leaveRoom">Leave room</button>
+ </div>
+ <div role="status" id="roomStatus"></div>
+</section>
+<section id="practice"><div class="row"><h2>Free Duel</h2><small id="available"></small></div>
+<div id="picks"><label><span>Your fighter</span><img id="you" alt=""><select id="hero"></select></label>
+<label><span>Opponent · Bot</span><img id="rival" alt=""><select id="boss"></select></label>
+<label><span>Arena</span><img id="place" alt=""><select id="map"></select></label>
+<button id="spar" class="go">Start duel · 3 rounds</button></div></section>
+<section id="card" class="matchPanel"></section><div class="row"><h2>Story stages</h2><small id="count"></small></div><section id="list" class="grid"></section><p id="note"></p><p>Drag the joystick to move. Tap Jump or flick up to jump. Flick down to dodge. Hold Block or B to take 30% less damage, including Black Magic. Drumming Beat and Split Soul Katana pierce Block. Punch and kick up close. Skill costs 20 energy and your ultimate costs 55. Save 100 energy for Black Magic. Press F for a signature move. Hairpin takes two presses. Miracles triggers automatically. Keyboard · A/D move, Space jump, K dodge, J punch, L kick, U skill, I ultimate, O Black Magic, C Black Curse (Toji, 50 energy), P Hollow Purple (40 energy), S Summon (Sukuna), R Rika (Yuta). Each summon is available once per round.</p></main>
+<section id="battle" hidden><canvas width=1200 height=600></canvas><div class="bar"><div><b id="left"></b><progress max=100 id="hp"></progress><output id="hpNum"></output></div><b id="time"></b><div><b id="right"></b><progress max=100 id="enemy"></progress><output id="enemyNum"></output></div><button id="quit">Exit</button></div>
+<div id="stick"><i></i></div><button id="jump"><span>↑</span>Jump</button><button id="block" aria-pressed="false" title="Hold B to block"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6Z"/></svg>Block</button><div id="energy"><span></span><progress max=100></progress></div><button id="magic" hidden>✦<br>Black Magic</button><div id="actions"><div id="specials"><button hidden id="curse" title="50 energy · 5 seconds of invincibility and double speed · 18 seconds between activations">Black Curse<small>C · 50 energy</small></button><button hidden id="rika">Rika<small>R · Summon</small></button><button id="summon" hidden>Summon<small>S · All three</small></button><button id="purple" hidden>Hollow Purple<small>P · 40 energy</small></button><button hidden id="signature"></button></div><div id="keys"><button>Punch</button><button>Kick</button><button>Skill</button><button>Ultimate</button></div></div><div id="rotate"><h2>Rotate your phone ↻</h2><p>Play in landscape mode.</p><button id="back">Exit</button></div></section>
+<section id="result" hidden></section>
+<dialog id="mapDialog"><form method="dialog" class="row"><h2 id="where"></h2><button>Close</button></form><img id="landscape" alt=""></dialog>
+<script src="arenas.js"></script><script src="shadows.js?v=curse1"></script><script src="moves.js?v=curse1"></script><script src="guard.js?v=2"></script><script src="effects.js?v=eyes1"></script><script src="game.js?v=wins1"></script><script src="player.js?v=wins1"></script></body></html>
