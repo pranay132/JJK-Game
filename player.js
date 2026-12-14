@@ -127,7 +127,7 @@ function onlineKey(key){
 }
 async function poll(session){
  if(session!==room)return;
- let wait=75;
+ let wait=42;
  try{
   const cmd=queue[0];
   const data=await api('sync',{...session,dir:game?.online?dir:0,block:holds.size>0,...cmd});
@@ -135,11 +135,13 @@ async function poll(session){
   if(cmd===queue[0]&&cmd)queue.shift();
   showRoom(data);
   if(data.m.status==='done')return;
-  if(!game?.online)wait=850
+  if(!game?.online)wait=700;
+  else if(data.m.status!=='fight')wait=160;
+  else if(queue.length)wait=0
  }catch(e){
   if(session!==room)return;
   if([403,404].includes(e.status)){leaveOnline(e.message);return}
-  wait=750;statusLine.textContent='Reconnecting…';if(game?.online)$('#time').textContent='Reconnecting…'
+  wait=e.status===503?100+Math.random()*75:750;statusLine.textContent='Reconnecting…';if(game?.online)$('#time').textContent='Reconnecting…'
  }
  setTimeout(()=>poll(session),wait)
 }
@@ -167,7 +169,10 @@ function showRoom(data){
   Object.assign(g,{round:m.round,fx:[],impacts:[],shots:[],t:0,until:0,allies:null,realm:null,
    p:order.map(i=>({x:m.p[i].x,hp:m.p[i].hp,max:duelHP(m.ids[i],2000),en:25,z:0,vy:0,dodge:0,wait:0,stun:0}))});
  }
- remote={m,now,received:performance.now(),order};
+ const received=performance.now();
+ const gap=remote&&remote.m.round===m.round?received-remote.received:120;
+ const cadence=clamp((remote?.cadence||120)*.7+gap*.3,60,270);
+ remote={m,now,received,order,cadence};
  g.score=order.map(i=>m.score[i]);
  for(const e of m.events){
   if(e.n<=lastEvent)continue;lastEvent=e.n;
@@ -175,7 +180,7 @@ function showRoom(data){
   if(e.type==='curse')curseCue();else if(e.type==='art'){artCue(m.ids[e.i],m.p[e.i].art?.plant)}else if(e.type==='move'){
    const move=m.p[e.i].move;if(!move)continue;
    const k=move.k;
-   g.p[i].move={m:k,contact:g.t+.06,start:g.t,face:Math.sign(g.p[1-i].x-g.p[i].x),fired:true};
+   g.p[i].move={m:k,contact:g.t+.06,start:g.t,end:g.t+.32,face:Math.sign(g.p[1-i].x-g.p[i].x),fired:true};
    if(k>=2){const name=k===6?'Hollow Purple':k===4?'Black Magic':moveName(i,k);
     g.fx.push({i,start:g.t,duration:.65,color:i?'#ff8264':'#86edff'});tell(name,.6)}
    sound(370,.1)
@@ -195,12 +200,23 @@ function showRoom(data){
 function netFrame(clock){
  const g=game;if(!g?.online||!g.running||!remote)return;
  const {m,now,received,order}=remote;
- const nt=now+Math.min(250,Math.max(0,clock-received));
- g.t=Math.max(0,(nt-m.begin)/1000);
+ const dt=clamp(clock-(g.netClock??clock-16),0,80);g.netClock=clock;
+ const since=clamp(clock-received,0,450);
+ const nt=now+since;
+ g.t=Math.max(g.t,(nt-m.begin)/1000,0);
  g.fx=g.fx.filter(e=>g.t-e.start<e.duration);g.impacts=g.impacts.filter(e=>g.t-e.start<.52);
  order.forEach((side,i)=>{
   const src=m.p[side],f=g.p[i],age=(810-(src.leap-nt))/1000;
-  f.x+=(src.x-f.x)*.4;f.hp=src.hp;f.en=src.en;
+  // Forecast movement only between snapshots. Hits and HP stay server-authoritative.
+  const moving=m.status==='fight'&&!src.block&&!(src.lock>g.t||src.freeze>g.t);
+  const horizon=clamp(Math.min(since,src.seen+450-now),0,remote.cadence*1.35);
+  const dx=moving?src.dir*.39*curseSpeed(src,g.t)*horizon:0;
+  const other=m.p[1-side].x;
+  const limit=Math.sign(other-src.x)===Math.sign(dx)?Math.max(0,Math.abs(other-src.x)-120):Infinity;
+  const target=clamp(src.x+Math.sign(dx)*Math.min(Math.abs(dx),limit),60,1140);
+  const delta=target-f.x;
+  f.x+=Math.abs(delta)>280?delta:delta*(1-Math.exp(-dt/(i?46:32)));
+  f.hp=src.hp;f.en=src.en;
   f.z=age>=0&&age<.81?Math.max(0,980*age*(.81-age)):0;
   f.vy=f.z?980*(.81-2*age):0;f.dodge=(src.dodge-m.begin)/1000;
   if(f.move&&g.t-f.move.start>.32)f.move=null;
@@ -213,7 +229,7 @@ function netFrame(clock){
  const self=m.p[order[0]];
  $('#rika').hidden=g.ids[0]!==32||!!self.pet;
  $('#summon').hidden=g.ids[0]!==35||!!self.pet;
- $('#time').textContent='R'+m.round+' · '+g.score.join('–')+' · '+Math.max(0,Math.ceil((m.begin+90000-nt)/1000));
+ hudText('time','R'+m.round+' · '+g.score.join('–')+' · '+Math.max(0,Math.ceil((m.begin+90000-nt)/1000)));
  if(clock-received>2300)label('Reconnecting…',600,180);
  else if(m.status==='countdown'||m.status==='break'){
   ctx.fillStyle='#09091aad';ctx.fillRect(0,200,1200,145);
