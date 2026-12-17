@@ -177,7 +177,9 @@ function showRoom(data){
  for(const e of m.events){
   if(e.n<=lastEvent)continue;lastEvent=e.n;
   const i=e.i===side?0:1;
-  if(e.type==='curse')curseCue();else if(e.type==='art'){artCue(m.ids[e.i],m.p[e.i].art?.plant)}else if(e.type==='move'){
+  if(e.type==='skill'){const skill=m.p[e.i].skill;if(skill)skillCue(skill)}
+  else if(e.type==='realm'){const id=m.ids[e.i];g.realm={id,i,name:moveName(i,3),start:m.p[e.i].domainStart,color:id?'#ff8035':'#ff3150'};tell(g.realm.name)}
+  else if(e.type==='curse')curseCue();else if(e.type==='art'){artCue(m.ids[e.i],m.p[e.i].art?.plant)}else if(e.type==='move'){
    const move=m.p[e.i].move;if(!move)continue;
    const k=move.k;
    g.p[i].move={m:k,contact:g.t+.06,start:g.t,end:g.t+.32,face:Math.sign(g.p[1-i].x-g.p[i].x),fired:true};
@@ -217,10 +219,10 @@ function netFrame(clock){
   const delta=target-f.x;
   f.x+=Math.abs(delta)>280?delta:delta*(1-Math.exp(-dt/(i?46:32)));
   f.hp=src.hp;f.en=src.en;
-  f.z=age>=0&&age<.81?Math.max(0,980*age*(.81-age)):0;
+  if(f.z>0&&age>=.81)f.landed=g.t;f.z=age>=0&&age<.81?Math.max(0,980*age*(.81-age)):0;
   f.vy=f.z?980*(.81-2*age):0;f.dodge=(src.dodge-m.begin)/1000;
   if(f.move&&g.t-f.move.start>.32)f.move=null;
-  for(const key of ['curseUntil','curseReady','art','lock','seal','marks','saved','freeze','status','cool','nails','dot','sparks','sparkAt'])f[key]=src[key];
+  for(const key of ['skill','amp','cooldowns','curseUntil','curseReady','art','lock','seal','marks','saved','freeze','status','cool','nails','dot','sparks','sparkAt'])f[key]=src[key];
   f.guarding=src.block;f.wait=(src.next-m.begin)/1000;
   f.rika=src.pet&&src.until>nt&&g.ids[i]===32?{start:(src.until-16000-m.begin)/1000}:null;
   f.summoned=src.pet&&src.until>nt&&g.ids[i]===35;
