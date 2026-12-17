@@ -86,14 +86,8 @@ function cheek(f,t,face,defending){
  if(f.saved>t){ctx.scale(face,1);label('MIRACLE',0,-252,'#ffe894')}
 }
 function redFire(x,y,t){
- ctx.save();ctx.translate(x,y);ctx.shadowColor='#ff1800';ctx.shadowBlur=15;
- for(let j=0;j<14;j++){
-  const u=(t*2.3+j*.37)%1,h=23*Math.sin(j*13+t*17);
-  ctx.globalAlpha=1-u;
-  shape(j%2?'#ff1707':'#e50921',14,h-16,-40-112*u,h-66*u,-54*u,h+15);
-  circle(-145*u,h-57*u,2+4*(1-u),'#ff943b')
- }
- ctx.globalAlpha=1;circle(0,0,30,'#ff1300');circle(1,-3,19,'#ff813b');circle(6,-2,11,'#fff7cd');ctx.restore()
+ fireJet(x,y,89,140,t,-1.19,true);
+ lightBloom(x,y,48,'#ff321bdf')
 }
 function paintArt(g,i){
  const f=g.p[i],v=g.p[1-i],t=g.t,a=f.echo&&t-f.echo.start<.74&&!(f.lock>t)?f.echo:f.art,x=f.x,y=448-airborne(i),z=v.x,b=448-airborne(1-i);
@@ -142,6 +136,7 @@ function drawArt(a,t,x,y,z,b){
  case 1:
   for(let j=-2;j<3;j++){
    const h=L+j*24,k=H+arc*(j*49+Math.sin(t*18+j)*28);
+   fireJet(h,k+6,q>0?93:29,q>0?115:41,t,q>0?j*.3:-d*1.2);
    for(const sign of [-1,1])shape('#ffefa9',h,k,h+sign*18,k-18+Math.sin(t*57)*10,h+sign*5,k-3);
    circle(h,k,9+Math.max(q,0)*59,color);circle(h,k,5,'#fff8a8')
   }break;
