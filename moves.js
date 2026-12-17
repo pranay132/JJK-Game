@@ -15,7 +15,7 @@ function loseHP(f,n,t){
 }
 function beginArt(g,i,t){
  const f=g.p[i],v=g.p[1-i],id=g.ids[i];
- if(id===3||f.cool>t||f.lock>t||f.seal>t||f.freeze>t)return false;
+ if(f.skill&&!f.skill.done||id===3||f.cool>t||f.lock>t||f.seal>t||f.freeze>t)return false;
  const plant=id===10&&!f.nails;
  if(plant)f.nails=[-100,0,100].map(d=>Math.min(1140,Math.max(60,v.x+d)));
  const delay=[.55,.94,2,0,.52,.84,.27,.3,.78,.64,.46,.53,.93,3.1,.72,.86,.49,.67,.55,.78,.63,.33,.48,.55,.74,.8,2,.36,.61,.45,.82,.56,.64,.91,.83,.32][id];
@@ -75,4 +75,70 @@ function advanceArts(g,t,deal){
 function chargeSpark(g,i,t){
  const f=g.p[i];f.sparkAt=t;f.sparks=(f.sparks||0)+1;
  if(f.sparks>=3){f.cool=0;beginArt(g,i,t)}
+}
+
+// Keys 11–13 are fighter-specific. Times are seconds in both simulations.
+const arsenal=[
+ [['Soul Strike',15,.32,2.4],['Blood Manipulation',25,.42,4],['Shrine',35,.61,6]],
+ [['Surface Volcanoes',20,.69,4],['Maximum: Meteor',50,1.42,10],['Domain Amplification',25,0,8]]
+];
+function invoke(g,i,key,t,paid=false){
+ const id=g.ids[i],f=g.p[i],v=g.p[1-i];
+ const spec=key===2&&id<2?[id?'Disaster Flames':'Divergent Fist',20,id?.29:.21,0]:arsenal[id]?.[key-11];
+ if(!spec||f.amp>t||f.seal>t||f.freeze>t||f.lock>t||f.stun>t||f.cooldowns?.[key]>t||f.en<spec[1]&&!paid||f.skill&&!f.skill.done)return false;
+ const [name,cost,delay,cool]=spec;
+ if(!paid)f.en-=cost;
+ (f.cooldowns??={})[key]=t+cool;
+ const d=Math.sign(v.x-f.x)||1;
+ f.skill={id,key,name,start:t,delay,x:f.x,y:v.x,d,step:0};
+ f.lock=t+Math.max(.23,delay+.12);
+ if(key===13&&id===1){f.amp=t+3.2;f.skill.done=true;f.dot=null}
+ return true
+}
+function dampen(g,i,t){
+ const f=g.p[i],v=g.p[1-i];
+ if(!(f.amp>t))return;
+ if(Math.abs(f.x-v.x)<182){
+  v.shield=0;v.guard=0;v.seal=Math.max(v.seal||0,t+.25)
+ }
+}
+function advanceSkills(g,t,deal){
+ for(const [i,f] of g.p.entries()){
+  const v=g.p[1-i],s=f.skill;
+  if(!v.hp||!f.hp)return;
+  dampen(g,i,t);
+  if(!s||s.done)continue;
+  const {key:k,id,d,step}=s,age=t-s.start;
+  if((f.freeze>t||f.seal>t||f.stun>t)&&!step){f.skill=null;f.lock=t;continue}
+  const wall=g.wall||60,limit=x=>Math.max(wall,Math.min(1200-wall,x));
+  if(!id&&(k===11||k===2)&&!step){
+   const reach=Math.min(k===11?235:79,Math.max(0,(s.y-s.x)*d-126));
+   f.x=limit(s.x+d*reach*Math.sin(Math.min(1,age/s.delay)*Math.PI/2))
+  }
+  const gap=Math.abs(v.x-f.x),dist=Math.abs(v.x-s.y);
+  const height=p=>p.leap!==undefined?Math.max(0,(p.leap-g.begin)/1000-t):p.z||0;
+  const air=p=>p.leap===undefined?height(p):Math.max(0,1000*height(p)*(.81-height(p)));
+  const interval=k===11?.18:k===2&&!id?.24:.13;
+  if(age<s.delay+step*interval)continue;
+  s.step++;s.done=true;
+  let n=0,connect=true,bypass=false,count=1;
+  if(id===0){
+   if(k===2){count=2;n=step?9:7;connect=step?s.link:gap<211&&Math.abs(air(v)-air(f))<125}
+   if(k===11){n=16;bypass=true;connect=gap<201&&Math.abs(air(v)-air(f))<120}
+   if(k===12){n=19;connect=(v.x-s.x)*d>0&&air(v)<127}
+   if(k===13){count=3;n=8;connect=dist<178}
+  }else{
+   if(k===2){count=4;n=4;connect=(v.x-s.x)*d>0&&gap<650&&air(v)<132}
+   if(k===11){count=3;n=7;connect=Math.abs(v.x-limit(s.y+[-84,0,84][step]))<108}
+   if(k===12){n=32;connect=dist<206}
+  }
+  const landed=connect&&n&&!(v.amp>t)&&deal(i,n,bypass);
+  if(k===2&&!id&&!step)s.link=!!landed;
+  if(landed){
+   s.hit=t;s.target=v.x;
+   if(k===11&&!id)v.en=Math.max(0,v.en-12);
+   if(k===12&&id)v.x=limit(v.x+d*112)
+  }
+  s.done=s.step>=count
+ }
 }
