@@ -166,6 +166,7 @@ function strength(g,i,t){
  return (id===0?1.14:id===1?1.12:1)*(f.fear>t?1.65:1)*(g.p[1-i].fear>t?.65:1)
 }
 function bladeSpec(f,id,k){
+ if(k===0&&(id===2&&!f.vowed||id===3&&!f.hand))return ['Sword Slash',0,id===2?.155:.135,.34];
  if(id===2)return ({2:['Simple Domain',20,0,6],3:['Binding Vow',55,.63,0],9:['Battō',0,.15,2]})[k];
  if(id!==3)return;
  return (f.hand?{2:['Ankle Cutter',20,.23,1],3:['High Time',35,.32,2],9:['Dirty Play',0,.2,.8],11:['Chip',10,.14,.8]}:
@@ -204,15 +205,17 @@ function bladeTick(g,t,deal){
   if(!a||a.done)continue;
   if(f.freeze>t||f.stun>t||f.seal>t){a.done=true;continue}
   const u=Math.min(1,(t-a.start)/a.wind),d=a.d;
+  if(a.name==='Battō'&&!fieldUp(f,t))f.x=bound(a.x+d*Math.min(38,Math.max(0,(v.x-a.x)*d-122))*u*u);
   if(a.name==='Ambush')f.x=bound(a.x+d*Math.min(a.air?465:325,Math.max(0,(v.x-a.x)*d-122))*u*u);
   if(u<1)continue;
   a.done=true;a.at=t;
   const dist=Math.abs(f.x-v.x);
   let n=0,r=215,pierce=false,stun=0,push=0;
   switch(a.name){
+   case 'Sword Slash':n=9;r=g.ids[i]===2?253:207;break;
    case 'Battō':n=22;r=284;stun=.32;break;
    case 'Binding Vow':n=62;r=515;pierce=true;push=150;break;
-   case 'Cheap Shot':f.hand={x:f.x,start:t,next:t,at:t,hits:0};continue;
+   case 'Cheap Shot':f.hand={x:bound(f.x+d*96),start:t,next:t,at:t,hits:0};continue;
    case 'Ambush':n=a.air?24:19;stun=.22;break;
    case 'Backstab':
     if(dist>345)continue;
@@ -228,7 +231,16 @@ function bladeTick(g,t,deal){
     if(v.x<Math.min(f.x,a.from)-85||v.x>Math.max(f.x,a.from)+85)continue;
     n=12;r=1200;stun=.47;break
   }
+  if(a.name==='Sword Slash'||a.name==='Battō'||a.name==='Ambush'){
+   const height=p=>{
+    if(p.leap==null)return p.z||0;
+    const left=(p.leap-g.begin)/1000-t;
+    return Math.max(0,1000*left*(.81-left))
+   };
+   if((v.x-f.x)*d<0||Math.abs(height(f)-height(v))>125)continue
+  }
   if(dist>r||!deal(i,n,pierce))continue;
+  if(a.name==='Sword Slash'){f.en=Math.min(100,f.en+5);f.jabUntil=g.begin==null?t+.75:g.begin+t*1000+750}
   if(stun){v.freeze=Math.max(v.freeze||0,t+stun);v.move=null}
   if(push)v.x=bound(v.x+d*push);
   if(a.name==='High Time'){
