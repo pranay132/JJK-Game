@@ -1,6 +1,6 @@
 // Shared simulation. All technique timers use seconds from the start of a round.
-const arts='Kala Jadu Punch|Ember Insects|Quick Draw|Miracles|Drumming Beat|Hammer Slam|Cursed Speech|Four-Arm Combo|Blood-Guided Arrow|Wing King|Hairpin|Rot Technique|Bird Strike|Coffin Countdown|Divine Dog: Totality|Contractual Re-Creation|Boogie Woogie|Cursed Buds|Ratio Strike|Tidal Wave|Shutter Doors|Lightning Discharge|Piercing Blood|Frost Calm|Garuda Kick|Liquid Metal|Auto Counter|Inverted Spear|Split Soul Katana|Projection Sorcery|Miracle Cannon|Idle Transfiguration|Summon Rika|Maximum: Uzumaki|Hollow Purple|Dismantle'.split('|');
-function duelHP(id,base){return id===27?100000:base}
+const arts='Fearless|Ember Insects|Battō|Cheap Shot|Drumming Beat|Hammer Slam|Cursed Speech|Four-Arm Combo|Blood-Guided Arrow|Wing King|Hairpin|Rot Technique|Bird Strike|Coffin Countdown|Divine Dog: Totality|Contractual Re-Creation|Boogie Woogie|Cursed Buds|Ratio Strike|Tidal Wave|Shutter Doors|Lightning Discharge|Piercing Blood|Frost Calm|Garuda Kick|Liquid Metal|Auto Counter|Inverted Spear|Split Soul Katana|Projection Sorcery|Miracle Cannon|Idle Transfiguration|Summon Rika|Maximum: Uzumaki|Hollow Purple|Dismantle'.split('|');
+function duelHP(id,base){return id===27?100000:id===1&&base===2000?2400:base}
 function curseSpeed(f,t){return f.curseUntil>t?2:1}
 function startCurse(f,id,t){
  if(id!==27||f.en<50||f.curseReady>t||f.stun>t||f.freeze>t||f.lock>t||f.seal>t||!f.hp)return false;
@@ -9,13 +9,11 @@ function startCurse(f,id,t){
 }
 function loseHP(f,n,t){
  if(f.curseUntil>t)return;
- if(f.hp>0&&n>=f.hp&&f.marks>0){f.marks--;f.saved=t+.65;f.hp=1}
- else if(f.hp>0&&n>=f.hp&&f.miracle){f.miracle=false;f.saved=t+.65;f.hp=1}
- else f.hp=Math.max(0,f.hp-n)
+ f.hp=Math.max(0,f.hp-n)
 }
 function beginArt(g,i,t){
  const f=g.p[i],v=g.p[1-i],id=g.ids[i];
- if(f.skill&&!f.skill.done||id===3||f.cool>t||f.lock>t||f.seal>t||f.freeze>t)return false;
+ if(f.skill&&!f.skill.done||[0,2,3].includes(id)||f.cool>t||f.lock>t||f.seal>t||f.freeze>t)return false;
  const plant=id===10&&!f.nails;
  if(plant)f.nails=[-100,0,100].map(d=>Math.min(1140,Math.max(60,v.x+d)));
  const delay=[.55,.94,2,0,.52,.84,.27,.3,.78,.64,.46,.53,.93,3.1,.72,.86,.49,.67,.55,.78,.63,.33,.48,.55,.74,.8,2,.36,.61,.45,.82,.56,.64,.91,.83,.32][id];
@@ -79,7 +77,7 @@ function chargeSpark(g,i,t){
 
 // Keys 11–13 are fighter-specific. Times are seconds in both simulations.
 const arsenal=[
- [['Soul Strike',15,.32,2.4],['Blood Manipulation',25,.42,4],['Shrine',35,.61,6]],
+ [['Soul Strike',15,.32,2.4],null,['Shrine',35,.61,6]],
  [['Surface Volcanoes',20,.69,4],['Maximum: Meteor',50,1.42,10],['Domain Amplification',25,0,8]]
 ];
 function invoke(g,i,key,t,paid=false){
@@ -125,7 +123,7 @@ function advanceSkills(g,t,deal){
   if(id===0){
    if(k===2){count=2;n=step?9:7;connect=step?s.link:gap<211&&Math.abs(air(v)-air(f))<125}
    if(k===11){n=16;bypass=true;connect=gap<201&&Math.abs(air(v)-air(f))<120}
-   if(k===12){n=19;connect=(v.x-s.x)*d>0&&air(v)<127}
+
    if(k===13){count=3;n=8;connect=dist<178}
   }else{
    if(k===2){count=4;n=4;connect=(v.x-s.x)*d>0&&gap<650&&air(v)<132}
@@ -140,5 +138,102 @@ function advanceSkills(g,t,deal){
    if(k===12&&id)v.x=limit(v.x+d*112)
   }
   s.done=s.step>=count
+ }
+}
+
+// 100 arena units per metre. Keep stance, timing and hit tests shared with rooms.
+const reachMiwa=221;
+function fieldUp(f,t){
+ const a=f.field;
+ if(!a)return false;
+ if(a.until<=t||Math.abs(f.x-a.x)>.01||f.z>0||f.vy||f.seal>t||f.vowed){f.field=null;return false}
+ return true
+}
+function parry(g,i,t,deal){
+ const f=g.p[i],v=g.p[1-i];
+ if(!fieldUp(f,t))return false;
+ if(!(f.nextDraw>t)){
+  f.nextDraw=t+.66;f.drawAt=t;
+  if(Math.abs(f.x-v.x)<=reachMiwa){
+   deal(i,13,true,true);
+   v.freeze=Math.max(v.freeze||0,t+.24)
+  }
+ }
+ return true
+}
+function strength(g,i,t){
+ const f=g.p[i],id=g.ids[i];
+ return (id===0?1.14:id===1?1.12:1)*(f.fear>t?1.65:1)*(g.p[1-i].fear>t?.65:1)
+}
+function bladeSpec(f,id,k){
+ if(id===2)return ({2:['Simple Domain',20,0,6],3:['Binding Vow',55,.63,0],9:['Battō',0,.15,2]})[k];
+ if(id!==3)return;
+ return (f.hand?{2:['Ankle Cutter',20,.23,1],3:['High Time',35,.32,2],9:['Dirty Play',0,.2,.8],11:['Chip',10,.14,.8]}:
+ {2:['Ambush',20,.26,1],3:['Backstab',35,.39,2],9:['Cheap Shot',0,.2,1],11:['Trip',10,.19,1]})[k]
+}
+function bladeUse(g,i,k,t){
+ const f=g.p[i],v=g.p[1-i],id=g.ids[i],spec=bladeSpec(f,id,k);
+ if(!spec||!f.hp||f.vowed||f.freeze>t||f.stun>t||f.lock>t||f.seal>t||f.wait>t||f.move?.end>t||f.cooldowns?.[k]>t)return false;
+ const [name,cost,wind,cd]=spec;
+ if(f.en<cost||id===2&&k===2&&(f.z||f.vy||f.leap>g.begin+t*1000))return false;
+ f.en-=cost;(f.cooldowns??={})[k]=t+cd;
+ f.blade={name,start:t,wind,x:f.x,d:Math.sign(v.x-f.x)||1,air:f.z>0||f.leap>g.begin+t*1000};
+ f.lock=t+wind+.21;
+ if(name==='Simple Domain'){f.field={x:f.x,until:t+4.5};f.blade.done=true}
+ if(name==='Binding Vow'){f.field=null;f.vowed=true}
+ return true
+}
+function bladeTick(g,t,deal){
+ const edge=g.wall||60,bound=x=>Math.min(1200-edge,Math.max(edge,x));
+ for(const [i,f] of g.p.entries()){
+  const v=g.p[1-i],a=f.blade;
+  if(!f.hp||!v.hp)return;
+  if(fieldUp(f,t)){
+   const near=Math.abs(v.x-f.x)<=reachMiwa;
+   if(near&&!f.field.inside)parry(g,i,t,deal);
+   f.field.inside=near;
+  }
+  if(f.hand){
+   const h=f.hand,dt=Math.min(.35,Math.max(0,t-h.at));h.at=t;
+   h.x+=Math.sign(v.x-h.x)*Math.min(Math.abs(v.x-h.x),dt*(t<h.start+.55?1030:360));
+   if(t>=h.next&&Math.abs(h.x-v.x)<72){
+    deal(i,h.hits?4:10,false);h.next=t+1.25;h.hits++
+   }
+   if(t-h.start>7||h.hits>=5)f.hand=null
+  }
+  if(!a||a.done)continue;
+  if(f.freeze>t||f.stun>t||f.seal>t){a.done=true;continue}
+  const u=Math.min(1,(t-a.start)/a.wind),d=a.d;
+  if(a.name==='Ambush')f.x=bound(a.x+d*Math.min(a.air?465:325,Math.max(0,(v.x-a.x)*d-122))*u*u);
+  if(u<1)continue;
+  a.done=true;a.at=t;
+  const dist=Math.abs(f.x-v.x);
+  let n=0,r=215,pierce=false,stun=0,push=0;
+  switch(a.name){
+   case 'Battō':n=22;r=284;stun=.32;break;
+   case 'Binding Vow':n=62;r=515;pierce=true;push=150;break;
+   case 'Cheap Shot':f.hand={x:f.x,start:t,next:t,at:t,hits:0};continue;
+   case 'Ambush':n=a.air?24:19;stun=.22;break;
+   case 'Backstab':
+    if(dist>345)continue;
+    f.x=bound(v.x+d*124);a.d=Math.sign(v.x-f.x)||-d;
+    pierce=(f.x-v.x)*d>90;n=pierce?26:14;stun=pierce?.68:.12;r=345;break;
+   case 'Trip':n=10;stun=.46;push=114;break;
+   case 'Ankle Cutter':n=16;r=260;stun=.4;break;
+   case 'High Time':n=21;stun=.52;break;
+   case 'Chip':n=9;r=248;break;
+   case 'Dirty Play':
+    if(!f.hand)continue;
+    a.from=f.hand.x;f.hand=null;
+    if(v.x<Math.min(f.x,a.from)-85||v.x>Math.max(f.x,a.from)+85)continue;
+    n=12;r=1200;stun=.47;break
+  }
+  if(dist>r||!deal(i,n,pierce))continue;
+  if(stun){v.freeze=Math.max(v.freeze||0,t+stun);v.move=null}
+  if(push)v.x=bound(v.x+d*push);
+  if(a.name==='High Time'){
+   if(g.begin!=null)v.leap=g.begin+t*1000+810;
+   else v.vy=675
+  }
  }
 }

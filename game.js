@@ -1,6 +1,6 @@
 const stages = [
  ["Yuji Itadori","Jogo","Divergent Fist","Jump over fire. Dash in with Soul Strike, then use Divergent Fist for a delayed second hit."],
- ["Kasumi Miwa","Haruta Shigemo","Quick Draw","Haruta survives three lethal hits. Press F to counter at close range."],
+ ["Kasumi Miwa","Haruta Shigemo","Quick Draw","Stay still inside Simple Domain to counter. Battō draws instantly. Binding Vow ends sword use for this round."],
  ["Panda","Juzo Kumiya","Gorilla Mode","Activate Gorilla Mode during Juzo’s hammer wind-up to win the clash."],
  ["Toge Inumaki","Ko-Guy","Stop!","Interrupt the four-hit combo with Stop!"],
  ["Noritoshi Kamo","Eso","Blood Arrow","Keep your distance and fire arrows at Eso while he’s airborne."],
@@ -40,7 +40,7 @@ try{cleared=Math.max(0,Math.min(18,parseInt(localStorage.getItem("ember18"))||0)
 selected=Math.min(17,cleared);
 const img=src=>{const i=new Image();i.src=src;return i};
 const maps=stages.map((_,i)=>img('arena-'+i+'.webp')),fighters=stages.flatMap(s=>s.slice(0,2)),sprites=fighters.map((_,i)=>img('jjk'+i+'.webp'));
-const health=[1000,700,1000,900,1200,1100,1100,1150,1200,1250,1250,1300,1350,1400,1400,1450,1500,1600,1550,1650,1650,1750,1650,1800,1850,1900,1700,1950,1900,1950,1900,2000,2000,2000,1000000,1000000];
+const health=[1000,1400,1000,900,1200,1100,1100,1150,1200,1250,1250,1300,1350,1400,1400,1450,1500,1600,1550,1650,1650,1750,1650,1800,1850,1900,1700,1950,1900,1950,1900,2000,2000,2000,1000000,1000000];
 
 const hpText=n=>hpFormat.format(Math.ceil(n));
 const poses=['punch','kick'].map(pose=>fighters.map((_,i)=>img(pose+i+'.webp')));
@@ -62,6 +62,7 @@ function domainIntro(c){
  ctx.font='bold 25px system-ui';ctx.fillStyle='#fff';ctx.fillText('D O M A I N   E X P A N S I O N',600,405);
  ctx.font='74px Fight, sans-serif';ctx.fillText(name==='Domain Expansion'?fighters[id]:name,600,503,1100);
  ctx.fillStyle=color;ctx.fillRect(600-480*u,543,960*u,4);
+ if(id===0)hoodScene(u);
  if(!reduceEffects&&u>.79){ctx.globalAlpha=(u-.79)*3;circle(600,300,3200*(u-.79),color)}
  ctx.restore()
 }
@@ -246,7 +247,7 @@ function round(){
  const pace=botTempo(g.stage,g.ids[1]);
  const hp=g.ids.map(id=>g.free?duelHP(id,health[id]):health[id]);
  if(g.ids.includes(35))loadShadowArt();
- Object.assign(g,{pace,allies:null,fusion:null,cinema:null,realm:null,t:0,last:performance.now(),p:[0,1].map(i=>({marks:g.ids[i]===3?3:0,x:i?890:310,max:hp[i],hp:hp[i],en:25,charge:0,z:0,vy:0,jumpAt:0,wait:0,dodge:0,nextDodge:0,move:null,stun:0})),shots:[],fx:[],impacts:[],cast:null,moveAt:pace.gap,hazardAt:pace.gap*2.6,trap:null,zone:null,combo:0,link:0,armor:3,wall:60,boost:0,coffin:0,warning:0,until:3,msg:g.free?'Free Duel · Round '+g.round+' / 3':stages[g.stage-1][4],running:true});
+ Object.assign(g,{pace,allies:null,fusion:null,cinema:null,realm:null,t:0,last:performance.now(),p:[0,1].map(i=>({x:i?890:310,max:hp[i],hp:hp[i],en:25,charge:0,z:0,vy:0,jumpAt:0,wait:0,dodge:0,nextDodge:0,move:null,stun:0})),shots:[],fx:[],impacts:[],cast:null,moveAt:pace.gap,hazardAt:pace.gap*2.6,trap:null,zone:null,combo:0,link:0,armor:3,wall:60,boost:0,coffin:0,warning:0,until:3,msg:g.free?'Free Duel · Round '+g.round+' / 3':stages[g.stage-1][4],running:true});
  $('#hp').max=g.p[0].max;$('#enemy').max=g.p[1].max;
  $('#left').textContent=fighters[g.ids[0]];$('#right').textContent=fighters[g.ids[1]]+(g.stage===15?['',' · Human',' · Hybrid',' · Cursed'][g.round]:'');
  for(const m of [2,3])$('#keys').children[m].textContent=moveName(0,m);
@@ -288,8 +289,10 @@ function finaleDamage(value,special){
  if(value<=16)return 2500;
  return Math.min(10000,value*500);
 }
-function hit(side, damage, special=false,pierce=false,physical=false){
+function hit(side, damage, special=false,pierce=false,physical=false,counter=false){
  const g=game,v=g.p[1-side],h=g.p[side];
+ if(!counter&&parry(g,1-side,g.t,bladeDamage))return;
+ damage*=strength(g,side,g.t);
  if(!physical&&v.amp>g.t||v.curseUntil>g.t||(!special&&v.dodge>g.t))return;
  if(!special&&!pierce&&v.guard>g.t){v.guard=0;v.counter=false;h.stun=g.t+.4;hit(1-side,22);return}
  if(!special&&!pierce&&v.shield>g.t)damage*=.5;
@@ -390,6 +393,8 @@ function cast(side){
  p.en=0;g.cast={side,start:g.t,x:p.x};sound(975,.64);tell('✦ BLACK MAGIC',.84)
 }
 function windup(side,m){
+ if(game.ids[side]===0&&m===0)m=1;
+ if(bladeSpec(game.p[side],game.ids[side],m)){if(localBlade(side,m))return;m=1}
  const f=game.p[side],start=game.t,extra=side?game.pace.startup:0,speed=curseSpeed(f,start),delay=(extra+[.105,.17,.14,.29][m])/speed;
  f.move={m,start,face:Math.sign(game.p[1-side].x-f.x||1),contact:start+delay,end:start+(extra+[.29,.46,.48,.68][m])/speed};
  sound(230+m*105,delay);
@@ -431,7 +436,7 @@ function jump(side=0){
  if(!g?.running||g.allies?.intro||g.fusion||g.cinema||g.cast||(!side&&(g.coffin||blocking())))return;
  const f=g.p[side];
  if(f.freeze>g.t||f.lock>g.t||f.z||f.vy||g.t<f.jumpAt||f.stun>g.t||f.dodge>g.t)return;
- f.vy=820;f.launch=g.t;f.inertia=side?0:dir*365;f.jumpAt=g.t+(side?4.5:.89);
+ f.field=null;f.vy=820;f.launch=g.t;f.inertia=side?0:dir*365;f.jumpAt=g.t+(side?4.5:.89);
  sound(470,.16);
 }
 function airborne(i){
@@ -439,24 +444,26 @@ function airborne(i){
  return Math.max(f.z,i&&game.stage===5?100*Math.abs(Math.sin(game.t*2)):0)
 }
 function act(m){
+ if(game?.ids[0]===0&&m===0)return;
+ if(game&&!game.coffin&&bladeSpec(game.p[0],game.ids[0],m))return localBlade(0,m);
  if(game?.online){onlineKey(m);return}
  const g=game;if(!g?.running||g.allies?.intro||g.fusion||g.cinema||g.cast)return;
  const [p,b]=g.p,t=g.t,d=Math.abs(p.x-b.x),s=g.stage;
  if(p.amp>t&&m===2||p.skill&&!p.skill.done||p.lock>t||p.freeze>t||(p.seal>t&&[2,3,4,6].includes(m))||(holds.size&&!g.coffin)||p.wait>t||p.stun>t)return;
- if(g.coffin){windup(0,m);p.move.fired=true;g.coffin-=m===2?3:1;p.wait=t+.17;if(g.coffin<=0){g.coffin=0;tell('Free!')}return}
+ if(g.coffin){windup(0,m<2?m:1);p.move.fired=true;g.coffin-=m===2?3:1;p.wait=t+.17;if(g.coffin<=0){g.coffin=0;tell('Free!')}return}
  if(m===6){
   if(g.ids[0]!==34||p.en<40)return;
   p.en-=40;startFusion(0);return
  }
  if(m===4){cast(0);return}
- if(m===5){if(p.nextDodge<=t){p.dodge=t+.37;p.nextDodge=t+.85;p.x=clamp(p.x+Math.sign(p.x-b.x)*90,g.wall,1200-g.wall);sound(650)}return}
+ if(m===5){if(p.nextDodge<=t){p.field=null;p.dodge=t+.37;p.nextDodge=t+.85;p.x=clamp(p.x+Math.sign(p.x-b.x)*90,g.wall,1200-g.wall);sound(650)}return}
  if(m===3&&p.amber)return;
  const cost=[0,0,20,55][m];if(p.en<cost)return;p.en-=cost;p.wait=t+[.29,.46,.56,.78][m]/curseSpeed(p,t);windup(0,m);
 }
 const techniques=`Divergent Fist|Domain Expansion
 Disaster Flames|Coffin of the Iron Mountain
-Simple Domain|Quick Draw
-Lucky Escape|Miracles
+Simple Domain|Binding Vow
+Ambush|Backstab
 Gorilla Mode|Unblockable Drumming Beat
 Heavy Swing|Hammer Smash
 Stop!|Cursed Speech
@@ -509,10 +516,10 @@ function pulseRealm(g){
  if(finalePair(g))amount=r.id===35?(r.next===0?1200:1100):1000;
  else {
   const fraction=r.id===35?.036:r.id===34?.032:.012;
-  amount=victim.max*fraction*(r.i?g.pace.damage:1);
+  amount=victim.max*fraction*strength(g,r.i,g.t)*(r.i?g.pace.damage:1);
  }
  r.next+=.5;
- if(victim.curseUntil>g.t||victim.amp>g.t)return;
+ if(fieldUp(victim,g.t)||victim.curseUntil>g.t||victim.amp>g.t)return;
  for(const u of enemyUnits(g,r.i))hurtUnit(g,u,'domain');
  const damage=Math.max(1,scaledDamage(g,amount,defended));
  loseHP(victim,damage,g.t);awaken(g);
@@ -537,6 +544,7 @@ function technique(i,m,released=false){
   }
  }
  if(domain){
+  if(id===0){f.fear=t+9;f.hoodAt=t;f.freeze=f.stun=0}
   g.realm={i,id,name,color,start:t,next:0};
   pulseRealm(g);
  }
@@ -551,8 +559,8 @@ function technique(i,m,released=false){
  if(!strong&&!i&&!g.free&&![2,20,30,34].includes(id)){ability(m);return}
  if(!strong){
   switch(id){
-   case 2:case 26:f.counter=false;f.guard=t+1.6;break;
-   case 3:f.dodge=t+.8;break;
+   case 26:f.counter=false;f.guard=t+1.6;break;
+
    case 4:case 5:case 7:case 24:dash();strike(18);break;
    case 6:strike(8,1.25);break;
    case 9:case 11:bolt(10);g.shots.at(-1).rot=true;break;
@@ -578,8 +586,8 @@ function technique(i,m,released=false){
  switch(id){
   case 0:strike(22,.55);burst(5,2);break;
   case 1:burst(8,4,.36);break;
-  case 2:case 26:f.guard=t+2;f.counter=true;break;
-  case 3:f.miracle=true;f.dodge=t+.65;break;
+  case 26:f.guard=t+2;f.counter=true;break;
+
   case 4:dash();v.shield=0;strike(22);burst(6,2);break;
   case 5:dash();strike(31,.65);break;
   case 6:strike(21,1.8);f.wait=t+1.25;break;
@@ -666,6 +674,8 @@ function update(dt){
  if(s===18&&!g.redPhase&&b.hp<=b.max*.65){
   g.redPhase=true;$('#keys').children[2].textContent=moveName(0,2)
  }
+ if(dir)p.field=null;
+ bladeTick(g,g.t,bladeDamage);
  pulseRealm(g);
  if(p.hp>0&&b.hp>0){awaken(g);if(g.allies)advanceAllies(g,dt)}
  if(p.hp<=0||b.hp<=0){finish();return}
@@ -718,7 +728,7 @@ function update(dt){
  }
  if(g.combo&&t>=g.tick&&!(b.freeze>t)){g.combo--;g.tick=t+g.pace.combo;hit(1,4)}
  if(b.stun<=t&&!(b.lock>t)&&!g.warning){
-  if(d>145&&!b.move){
+  if(d>145&&!b.move&&!fieldUp(b,t)){
    const chase=d>350&&g.moveAt-t<.65?1.45:1;
    b.x+=face*dt*g.pace.walk*curseSpeed(b,t)*chase
   }
@@ -726,6 +736,10 @@ function update(dt){
    if(g.free&&startCurse(b,g.ids[1],t))curseCue();
    g.moveAt=t+g.pace.gap/curseSpeed(b,t);
    if(b.amp>t||b.seal>t)windup(1,0);
+   else if(g.ids[1]===3||g.ids[1]===2){
+    const choices=g.ids[1]===2?(d<500?[3,9,2]:[2]):b.hand?(d<210?[3,2,11,9]:[9,2]):d>345?[9,2]:[3,11,2,9];
+    if(!choices.some(k=>localBlade(1,k)))windup(1,1)
+   }
    else if(botSkill(g,d)){}
    else if(!b.move&&tryArt(1)){}
    else if(b.en>=100&&!p.move){cast(1);b.used=false;break tock}
@@ -739,6 +753,8 @@ function update(dt){
  resolve(0);if(g.cinema||g.fusion||g.allies?.intro)return;resolve(1);if(g.cinema||g.fusion||g.allies?.intro)return;
  for(const q of g.shots){
   q.x+=dt*q.v;
+  const defender=g.p[1-q.side];
+  if(Math.abs(q.x-defender.x)<=reachMiwa&&parry(g,1-q.side,t,bladeDamage)){q.dead=true;continue}
   for(const u of enemyUnits(g,q.side)){
    if(Math.abs(q.x-u.x)<55&&q.y>448-shadowArt[u.k].height&&q.y<460&&!q.touched?.has(u)){
     (q.touched??=new Set()).add(u);hurtUnit(g,u,q.purple?'purple':'shot')
@@ -893,14 +909,14 @@ function render(){
    circle(extended?124:57,-147,10+wind*22,glow);ctx.restore()
   }
   if(defending)guardPose(g.ids[i],t,f.flash>t);
-  if(g.ids[i]===3&&!active)cheek(f,t,face,defending);
+  paintGear(g,i,active,kick,defending,charge);
   if(charge&&g.ids[i]===0)redFire(extended?138:74,-161,t);
   else if(charge){ctx.globalCompositeOperation='lighter';ctx.shadowBlur=20;ctx.shadowColor=i?'#ff4e03':'#058aff';for(let k=0;k<23;k++){const u=(t*2+k/23)%1;ctx.globalAlpha=1-u;circle((extended?138:74)-u*112,-161+18*Math.sin(6*k+t*27)-u*30,20-u*13,i?'#ff541b':'#167dff')}}
   ctx.restore();
 
   if(i&&s===13&&g.armor){ctx.strokeStyle='#ffd885';ctx.lineWidth=5;ctx.strokeRect(f.x-77,234,154,195)}
  });
- for(let i=0;i<2;i++){paintArt(g,i);paintSkill(g,i);const f=g.p[i];if(f.curseUntil>t)label("BLACK CURSE · "+(f.curseUntil-t).toFixed(1)+"s",clamp(f.x,118,1082),185-airborne(i)*.4,"#eacaff")}
+ for(let i=0;i<2;i++){paintArt(g,i);paintSkill(g,i);paintBlade(g,i);const f=g.p[i];if(f.curseUntil>t)label("BLACK CURSE · "+(f.curseUntil-t).toFixed(1)+"s",clamp(f.x,118,1082),185-airborne(i)*.4,"#eacaff")}
  if(g.coffin){ctx.fillStyle='#211b2dd9';ctx.fillRect(p.x-75,215,150,235);label('Crows! '+Math.ceil(g.escape-t),p.x,300)}
  for(const q of g.shots){
   if(q.purple){purpleFlight(q,t);continue}
@@ -925,6 +941,7 @@ function render(){
   const r=g.realm;
   label(r.name+'  ·  '+(realmDuration-t+r.start).toFixed(1)+'s',600,107,r.color)
  }
+ if(g.online&&g.p.some(f=>t-f.hoodAt>=0&&t-f.hoodAt<.6))hoodScene(clamp((t-g.p.find(f=>t-f.hoodAt>=0&&t-f.hoodAt<.6).hoodAt)/.6,0,1));
  if(t<g.until)label(g.msg,600,140);
  else if(s===10&&t%4<1.6)label('7:3 OPEN',600,140);
  for(const [id,f] of [['hp',p],['enemy',b]]){
@@ -944,6 +961,7 @@ function render(){
  $('#purple').disabled=p.en<40||!!g.fusion||p.wait>t||p.stun>t;
  $('#magic').hidden=!!g.cast||p.en<100;
  for(const [m,button] of [...$('#keys').children].entries())button.disabled=(m===3&&!!p.amber)||!g.coffin&&p.en<[0,0,20,55][m]
+ combatHUD(g)
 }
 function loop(now){
  const g=game;if(!g?.running)return;
@@ -1032,10 +1050,10 @@ const skillButtons=[11,12,13].map(k=>{
 function skillBar(g){
  const f=g.p[0],id=g.ids[0],list=arsenal[id],t=g.t;
  skillButtons.forEach((b,j)=>{
-  b.hidden=!list||!!g.cast||!!g.cinema;
+  b.hidden=!list?.[j]||!!g.cast||!!g.cinema;
   if(b.hidden)return;
   const [name,cost]=list[j],cd=Math.ceil((f.cooldowns?.[11+j]||0)-t);
-  const short={'Domain Amplification':'Amplification','Maximum: Meteor':'Meteor','Surface Volcanoes':'Volcanoes','Blood Manipulation':'Blood Shot'}[name]||name;
+  const short={'Domain Amplification':'Amplification','Maximum: Meteor':'Meteor','Surface Volcanoes':'Volcanoes'}[name]||name;
   const hint=cd>0?cd+'s':(j+1)+' · '+cost+' EN';
   if(b.dataset.hint!==name+hint){
    b.dataset.hint=name+hint;b.title=name;
@@ -1046,6 +1064,8 @@ function skillBar(g){
 }
 function useSkill(k){
  const g=game;
+ if(g?.ids[0]===0&&k===12)return;
+ if(g?.ids[0]===3&&k===11)return localBlade(0,k);
  if(!g?.running||!arsenal[g.ids[0]]||g.cinema||g.cast||g.coffin||g.allies?.intro||holds.size)return;
  const f=g.p[0];if(f.wait>g.t||f.move)return;
  if(g.online){onlineKey(k);return}
@@ -1058,7 +1078,7 @@ function botSkill(g,d){
  }
  if(b.en>=55&&!b.used)return false;
  if(!arsenal[id]||b.seal>g.t)return false;
- const k=id===0?(d<315?11:b.en>=35?13:12):
+ const k=id===0?(d<315?11:b.en>=35?13:11):
   (b.en>=50?12:(g.realm?.i===0||p.art&&!p.art.done||d<182)&&b.en>=25?13:11);
  if((b.turn=(b.turn||0)+1)%3===1&&k!==13)return false;
  if(id===1&&!b.meteorUsed&&k===11&&b.en<50&&b.cooldowns?.[11])return false;
@@ -1211,6 +1231,116 @@ function paintSkill(g,i){
     ctx.globalAlpha*=1-phase;
     for(let j=0;j<3;j++)halo(tx+d*phase*j*12,ty,16+phase*69,k===11?'#8bfff3':'#afafff',4-j,32+phase*95)
    }
+  }
+ }
+ ctx.restore()
+}
+
+function bladeDamage(i,n,pierce,retort=false){return hit(i,n,false,pierce,false,retort)}
+function localBlade(i,k){
+ const g=game;
+ if(!g?.running||g.cast||g.fusion||g.cinema||g.allies?.intro||g.coffin||!i&&holds.size)return false;
+ if(g.online){if(!i)onlineKey(k);return true}
+ if(!bladeUse(g,i,k,g.t))return false;
+ tell(g.p[i].blade.name,.65);sound(k===3?165:540,.15);return true
+}
+function combatHUD(g){
+ const f=g.p[0],id=g.ids[0],keys=$('#keys').children;
+ keys[0].hidden=id===0;
+ if(id===0){
+  if(keys[3].textContent!=='Fearless Domain'){keys[2].textContent='Divergent Fist';keys[3].textContent='Fearless Domain'}
+  return
+ }
+ if(id!==2&&id!==3)return;
+ const t=g.t;
+ for(const k of [2,3,9,11]){
+  const spec=bladeSpec(f,id,k);if(!spec)continue;
+  const b=k===9?$('#signature'):k===11?skillButtons[0]:keys[k];
+  const [name,cost]=spec,cd=Math.ceil((f.cooldowns?.[k]||0)-t);
+  const hint=f.vowed?'Vow sealed':cd>0?cd+'s':(k===9?'F':k===11?'1 · ':'')+(cost?cost+' EN':'');
+  const html=name+'<small>'+hint+'</small>';
+  if(b.dataset.move!==html||b.innerHTML!==html){b.innerHTML=html;b.dataset.move=html;b.title=name;delete b.dataset.hint}
+  b.hidden=!!g.cast;
+  b.disabled=!!f.vowed||cd>0||f.en<cost||f.freeze>t||f.lock>t||f.seal>t||f.wait>t||f.stun>t||id===2&&k===2&&!!f.z
+ }
+}
+function hood(x,y,u){
+ ctx.save();ctx.translate(x,y);ctx.translate(-18*(1-u),19*(1-u));ctx.rotate(-.95*(1-u));
+ const cloth=ctx.createLinearGradient(-30,-26,13,20);
+ cloth.addColorStop(0,'#fa5647');cloth.addColorStop(.32,'#af2029');cloth.addColorStop(.78,'#621023');cloth.addColorStop(1,'#300c19');
+ ctx.fillStyle=cloth;ctx.lineWidth=1.7;ctx.strokeStyle='#260e1d';
+ ctx.beginPath();ctx.moveTo(-30,21);ctx.quadraticCurveTo(-39,-27,-11,-33);
+ ctx.bezierCurveTo(10,-39,29,-28,29,-8);ctx.quadraticCurveTo(8,-18,0,-9);
+ ctx.quadraticCurveTo(-13,1,2,24);ctx.lineTo(-21,15);ctx.closePath();ctx.fill();ctx.stroke();
+ trail('#ff8973',1.4,-31,-6,-24,-23,-7,-31,10,-29);
+ trail('#490d1f',2,-28,10,-20,0,-13,-5,-20,9,-9,18);
+ ctx.restore()
+}
+function hoodScene(u){
+ const q=reduceEffects?1:clamp((u-.14)/.56,0,1);
+ ctx.save();ctx.fillStyle='#090711';ctx.fillRect(0,0,1200,600);
+ lightBloom(535,264,475,'#e22531ed');
+ ctx.save();ctx.beginPath();ctx.rect(0,0,1200,435);ctx.clip();
+ ctx.translate(527,740);ctx.scale(3.15,3.15);
+ if(sprites[0].naturalWidth)ctx.drawImage(sprites[0],-115,-230,230,230);
+ hood(23,-190,q*q*(3-2*q));ctx.restore();
+ ctx.textAlign='center';ctx.font='bold 20px system-ui';ctx.fillStyle='#ffab86';ctx.fillText('D O M A I N   E X P A N S I O N',600,467);
+ ctx.font='82px Fight, sans-serif';ctx.fillStyle='#fff';ctx.fillText('FEARLESS',600,550);
+ ctx.restore()
+}
+function paintGear(g,i,active,kick,guard){
+ const f=g.p[i],t=g.t;
+ if(f.fear>t){
+  const x=active?(kick?11:14):guard||f.z?-7:23,y=active||guard||f.z?-196:-190;
+  ctx.save();ctx.shadowColor='#fa2736';ctx.shadowBlur=8;
+  hood(x,y,g.online?clamp((t-f.hoodAt)*2.2,0,1):1);
+  ctx.shadowBlur=0;
+  for(let j=0;j<19;j++){
+   const h=(t*1.45+j*.37)%1,dx=(j%2?1:-1)*(68+Math.sin(j+t*6)*19);
+   ctx.globalAlpha=1-h;trail('#ff4356',2,dx,-h*231,dx+4,-h*231-15)
+  }
+  ctx.restore()
+ }
+}
+function handSword(x,y,d,a){
+ ctx.save();ctx.translate(x,y);ctx.scale(d,1);ctx.rotate(a);
+ shape('#ecf5ff',6,-5,93,-3,109,-10,93,2,6,4);
+ trail('#8aa2bb',2,10,1,91,0);trail('#d7a468',5,5,-12,5,12);
+ ctx.lineCap='round';trail('#73362c',15,-19,1,-5,0);
+ for(let j=0;j<4;j++)trail('#f7bb90',4,-20+j*6,5,-21+j*6,-6,-18+j*6,-9);
+ trail('#de8c73',5,-17,6,-7,0,-2,1);ctx.restore()
+}
+function paintBlade(g,i){
+ const f=g.p[i],v=g.p[1-i],id=g.ids[i],t=g.t;
+ if(id!==2&&id!==3)return;
+ const a=f.blade,d=Math.sign(v.x-f.x)||1,x=f.x,y=448-airborne(i);
+ ctx.save();ctx.lineCap='round';
+ if(f.field?.until>t){
+  ctx.fillStyle='#65eaff1c';ctx.beginPath();ctx.ellipse(x,445,221,39,0,0,Math.PI*2);ctx.fill();
+  halo(x,445,221,'#92f6ff',3,39);halo(x,445,211,'#62daff',1,35);
+  for(let j=0;j<36;j++){
+   const h=j*Math.PI/18;trail('#adffffac',1,x+221*Math.cos(h),445+39*Math.sin(h),x+221*Math.cos(h),433+39*Math.sin(h))
+  }
+  label('SIMPLE DOMAIN  ·  2.21 m',x,191,'#affbff')
+ }
+ if(id===3){
+  if(f.hand){
+   const h=f.hand;handSword(h.x,403-76*clamp(1-(t-h.start)*1.4,0,1)+5*Math.sin(t*24),Math.sign(v.x-h.x)||d,-.47+Math.sin(t*17)*.38)
+  }else handSword(x+d*44,y-119,d,-.3+.14*Math.sin(t*5))
+ }
+ if(a&&!a.done&&id===2){
+  lightBloom(x+d*28,y-113,95,'#71dbffff');
+  for(let n=0;n<4;n++)halo(x+d*25,y-109,22+n*9,'#b5ffff',1,5+n*2)
+ }
+ const counter=t-f.drawAt<.26,age=counter?t-f.drawAt:t-a?.at;
+ if(age>=0&&age<.32){
+  const range=counter?221:a.name==='Binding Vow'?515:a.name==='Battō'?284:186;
+  const u=age/.32;ctx.translate(x,y-106);ctx.scale(d,1);
+  ctx.globalAlpha=1-u;ctx.shadowBlur=12;ctx.shadowColor=id===2?'#45eaff':'#ff8b31';
+  if(a?.name==='Dirty Play'&&!counter)trail('#ffbb7c',5,0,0,(a.from-x)*d,50);
+  for(let j=0;j<3;j++){
+   ctx.strokeStyle=j===0?'white':ctx.shadowColor;ctx.lineWidth=6-j*2;
+   ctx.beginPath();ctx.moveTo(18,43+j*7);ctx.quadraticCurveTo(range*.65,33-120*u,range,-87+100*u+j*12);ctx.stroke()
   }
  }
  ctx.restore()

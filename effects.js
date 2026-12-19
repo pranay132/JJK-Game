@@ -1,6 +1,8 @@
 function tryArt(i){
  const g=game;if(!g?.running||g.cinema||g.cast||g.fusion||g.allies?.intro||g.coffin)return false;
  const id=g.ids[i],f=g.p[i],t=g.t;
+ if(id===0)return false;
+ if(id===2||id===3)return localBlade(i,9);
  if(!i&&id===34){act(6);return}
  if(!i&&id===32){callRika();return}
  if(!i&&g.online){onlineKey(9);return}
@@ -25,10 +27,11 @@ function artHUD(g){
   b.dataset.layout=layout;
   $('#actions').dataset.replaceKey=[32,34].includes(id)?'':signatureSlot(id)
  }
- b.hidden=[32,34].includes(id)||!!g.cast||!!g.fusion;if(b.hidden)return;
- const compact={0:'Kala Jadu',8:'Guided Arrow',13:'Coffin',14:'Divine Dog',15:'Re-Creation',21:'Discharge',28:'Split Soul',29:'Projection',31:'Transfigure',33:'Uzumaki'};
- const cd=Math.max(0,(f.cool||0)-t),hint=id===3?'Passive · '+f.marks+' left':f.seal>t?'Sealed':cd?cd.toFixed(1)+'s':id===10?f.nails?'F · Detonate':'F · Plant nails':id===21?'F · '+(f.sparks||0)+'/3 sparks':'F · Special';
- b.disabled=id===3||cd>0||f.freeze>t||f.lock>t||f.seal>t||f.stun>t||f.wait>t||!!g.coffin;
+ b.hidden=[0,32,34].includes(id)||!!g.cast||!!g.fusion;if(b.hidden)return;
+ if(id===2||id===3)return;
+ const compact={8:'Guided Arrow',13:'Coffin',14:'Divine Dog',15:'Re-Creation',21:'Discharge',28:'Split Soul',29:'Projection',31:'Transfigure',33:'Uzumaki'};
+ const cd=Math.max(0,(f.cool||0)-t),hint=f.seal>t?'Sealed':cd?cd.toFixed(1)+'s':id===10?f.nails?'F · Detonate':'F · Plant nails':id===21?'F · '+(f.sparks||0)+'/3 sparks':'F · Special';
+ b.disabled=cd>0||f.freeze>t||f.lock>t||f.seal>t||f.stun>t||f.wait>t||!!g.coffin;
  if(b.dataset.hint!==id+hint){b.title=arts[id];b.innerHTML=(compact[id]||arts[id])+'<small>'+hint+'</small>';b.dataset.hint=id+hint}
 }
 function artCue(id,plant){
@@ -79,11 +82,6 @@ function guardPose(id,t,hit){
   for(let j=-2;j<=2;j++)trail('#ffedba',2,46,-157+j*5,62+9*Math.cos(j+t*40),-157+j*14)
  }
  ctx.restore()
-}
-function cheek(f,t,face,defending){
- const dx=defending?-32:0;
- for(let k=0;k<f.marks;k++)trail('#ffcf57',4,dx+20+5*k,-189,dx+18+5*k,-181);
- if(f.saved>t){ctx.scale(face,1);label('MIRACLE',0,-252,'#ffe894')}
 }
 function redFire(x,y,t){
  fireJet(x,y,89,140,t,-1.19,true);

@@ -43,7 +43,7 @@ function openProfile(user,name){
  save('lastMode',user?'google':'guest');
   if(!account)save('guestName',name);
   player={name,signed:!!account};cleared=account?account.cleared:Math.min(18,Math.max(0,parseInt(read('ember18'))||0));
-  selected=Math.min(cleared,17);menu();
+  selected=Math.min(cleared,17);menu();syncRoster();
   $('#playerLabel').textContent=(account?'SIGNED IN':'GUEST')+'  /  '+name;
   
   gate.hidden=true;lockMenu(false);$('#roomCode').value=invite;window.scrollTo(0,0);
@@ -80,13 +80,22 @@ $('#nameForm').onsubmit=async e=>{
  }catch(err){notice.textContent=err.message}
 };
 function saveProgress(){
+ syncRoster();
  if(!player?.signed){save('ember18',cleared);return}
  account.cleared=cleared;
  api('profile',{save:true,name:player.name,cleared}).then(u=>{if(!u.signed)throw Error()}).catch(()=>statusLine.textContent='Progress sync failed. Check your connection.')
 }
 fighters.forEach((name,i)=>$('#netFighter').add(new Option(name,i)));
 locations.forEach(([name],i)=>$('#netMap').add(new Option(name,i)));
-$('#netFighter').value='32';
+function syncRoster(){
+ const limit=Math.min(18,cleared+1);
+ for(const [id,n] of [['netFighter',limit*2],['netMap',limit]]){
+  const select=$('#'+id);
+  for(const [j,opt] of Array.from(select.options||[]).entries())opt.disabled=j>=n;
+  if(+select.value>=n)select.value='0'
+ }
+}
+syncRoster();
 function lobbyBusy(b){
  for(const id of ['practice','list','card','arcade'])$('#'+id).inert=b;
  for(const id of ['host','join','switchUser'])$('#'+id).disabled=b;
@@ -177,7 +186,8 @@ function showRoom(data){
  for(const e of m.events){
   if(e.n<=lastEvent)continue;lastEvent=e.n;
   const i=e.i===side?0:1;
-  if(e.type==='skill'){const skill=m.p[e.i].skill;if(skill)skillCue(skill)}
+  if(e.type==='blade')tell(m.p[e.i].blade?.name||'Slash',.65);
+  else if(e.type==='skill'){const skill=m.p[e.i].skill;if(skill)skillCue(skill)}
   else if(e.type==='realm'){const id=m.ids[e.i];g.realm={id,i,name:moveName(i,3),start:m.p[e.i].domainStart,color:id?'#ff8035':'#ff3150'};tell(g.realm.name)}
   else if(e.type==='curse')curseCue();else if(e.type==='art'){artCue(m.ids[e.i],m.p[e.i].art?.plant)}else if(e.type==='move'){
    const move=m.p[e.i].move;if(!move)continue;
@@ -222,7 +232,7 @@ function netFrame(clock){
   if(f.z>0&&age>=.81)f.landed=g.t;f.z=age>=0&&age<.81?Math.max(0,980*age*(.81-age)):0;
   f.vy=f.z?980*(.81-2*age):0;f.dodge=(src.dodge-m.begin)/1000;
   if(f.move&&g.t-f.move.start>.32)f.move=null;
-  for(const key of ['skill','amp','cooldowns','curseUntil','curseReady','art','lock','seal','marks','saved','freeze','status','cool','nails','dot','sparks','sparkAt'])f[key]=src[key];
+  for(const key of ['skill','amp','cooldowns','curseUntil','curseReady','art','lock','seal','fear','hoodAt','field','hand','blade','drawAt','vowed','freeze','status','cool','nails','dot','sparks','sparkAt'])f[key]=src[key];
   f.guarding=src.block;f.wait=(src.next-m.begin)/1000;
   f.rika=src.pet&&src.until>nt&&g.ids[i]===32?{start:(src.until-16000-m.begin)/1000}:null;
   f.summoned=src.pet&&src.until>nt&&g.ids[i]===35;
