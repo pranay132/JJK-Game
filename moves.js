@@ -1,7 +1,7 @@
 // Shared simulation. All technique timers use seconds from the start of a round.
 const arts='Fearless|Ember Insects|Battō|Cheap Shot|Drumming Beat|Hammer Slam|Cursed Speech|Four-Arm Combo|Blood-Guided Arrow|Wing King|Hairpin|Rot Technique|Bird Strike|Coffin Countdown|Divine Dog: Totality|Contractual Re-Creation|Boogie Woogie|Cursed Buds|Ratio Strike|Tidal Wave|Shutter Doors|Lightning Discharge|Piercing Blood|Frost Calm|Garuda Kick|Liquid Metal|Auto Counter|Inverted Spear|Split Soul Katana|Projection Sorcery|Miracle Cannon|Idle Transfiguration|Summon Rika|Maximum: Uzumaki|Hollow Purple|Dismantle'.split('|');
 function duelHP(id,base){return id===27?100000:id===1&&base===2000?2400:base}
-function curseSpeed(f,t){return f.curseUntil>t?2:1}
+function curseSpeed(f,t){return f.curseUntil>t?2:f.giant>t?1.45:f.core===1?1.28:1}
 function startCurse(f,id,t){
  if(id!==27||f.en<50||f.curseReady>t||f.stun>t||f.freeze>t||f.lock>t||f.seal>t||!f.hp)return false;
  f.en-=50;f.curseUntil=t+5;f.curseReady=t+18;f.dot=null;
@@ -9,7 +9,7 @@ function startCurse(f,id,t){
 }
 function loseHP(f,n,t){
  if(f.curseUntil>t)return;
- f.hp=Math.max(0,f.hp-n)
+ coreDamage(f,n,t);f.hp=Math.max(0,f.hp-n)
 }
 function beginArt(g,i,t){
  const f=g.p[i],v=g.p[1-i],id=g.ids[i];
@@ -163,7 +163,7 @@ function parry(g,i,t,deal){
 }
 function strength(g,i,t){
  const f=g.p[i],id=g.ids[i];
- return (id===0?1.14:id===1?1.12:1)*(f.fear>t?1.65:1)*(g.p[1-i].fear>t?.65:1)
+ return (f.giant>t?1.85:f.core===1?1.32:f.core===2?1.13:1)*(id===0?1.14:id===1?1.12:1)*(f.fear>t?1.65:1)*(g.p[1-i].fear>t?.65:1)
 }
 function bladeSpec(f,id,k){
  if(k===0&&(id===2&&!f.vowed||id===3&&!f.hand))return ['Sword Slash',0,id===2?.155:.135,.34];
@@ -248,4 +248,87 @@ function bladeTick(g,t,deal){
    else v.vy=675
   }
  }
+}
+
+const third={
+ 4:{2:['Gorilla Mode',15,.24,1],3:['Giant Domain',55,.42,14],9:['Drumming Beat',12,.59,3],11:['Triceratops',15,.57,2],12:['Core Shuffle',10,.2,7],13:['Toge Rush',28,1,8]},
+ 5:{2:['Axe Swing',15,.49,1.4],3:['Targeted Veil',30,.25,10],9:['Hammer Slam',0,.96,3.6],11:['Dragon-Bone',20,.53,4],12:['Hand Sword',15,.88,4],13:['Ambush',12,.39,3]}
+};
+function thirdSpec(id,k,f){
+ if(id===4&&((k===2&&f.core===1)||(k===11&&f.core===2)))return ['Balanced',0,.18,.45];
+ return third[id]?.[k]
+}
+function coreBlocked(f,k,t){
+ return ([2,3,11].includes(k)&&f.giant>t)||f.repair?.[k===11?2:k===2||k===3||k===9?1:0]>t
+}
+function thirdUse(g,i,k,t){
+ const f=g.p[i],v=g.p[1-i],id=g.ids[i],spec=thirdSpec(id,k,f);
+ if(!spec||!f.hp||f.lock>t||f.freeze>t||f.stun>t||f.seal>t||f.cooldowns?.[k]>t||id===4&&coreBlocked(f,k,t))return false;
+ const [name,cost,duration,cd]=spec;
+ if(f.en<cost)return false;
+ f.en-=cost;(f.cooldowns??={})[k]=t+cd;
+ const a=f.tool={k,name,start:t,end:t+duration,d:Math.sign(v.x-f.x)||1,x:f.x,n:0};
+ f.lock=a.end;
+ if(id===4){
+  if(name==='Balanced')f.core=0;
+  else if(k===3){f.giant=t+7;f.core=1;f.wear=0;f.mask=0}
+  else if(k===2||k===9)f.core=1;
+  else if(k===11)f.core=2;
+  else if(k===12){f.mask=t+3;f.wear=0;f.wearByCore={};f.dodgeCore=t+.32}
+  else if(k===13&&Math.abs(v.x-f.x)<620&&!(v.amp>t))v.freeze=t+.69;
+ }else{
+  if(k===3){f.veil=t+5;if(g.ids[1-i]===34){f.gateDir=a.d;f.fence=f.x+a.d*135}}
+  if(k===11){a.energy=f.stored||0;f.stored=0}
+ }
+ return true
+}
+function coreDamage(f,n,t){
+ if(f.smith)f.stored=Math.min(3,(f.stored||0)+1);
+ if(!f.core||f.giant>t||f.mask>t)return;
+ f.wearByCore??={};f.wear=(f.wearByCore[f.core]||0)+n/(f.max||2000);f.wearByCore[f.core]=f.wear;
+ if(f.wear>=.25){f.wearByCore[f.core]=0;f.tool=null;(f.repair??={})[f.core]=t+6;f.core=0;f.wear=0}
+}
+function thirdTick(g,t,dt,deal){
+ for(const [i,f] of g.p.entries()){
+  const id=g.ids[i],v=g.p[1-i],a=f.tool;
+  if(id===5){
+   f.smith=true;
+   if(f.veil>t&&f.fence!=null){
+    const d=f.gateDir;
+    if(d*(v.x-f.fence)<0)v.x=Math.max(60,Math.min(1140,f.fence));
+   }
+  }
+  if(id===4){
+   if(f.giant&&t>=f.giant){f.core=0;f.giant=0}
+   if(f.core===1&&!(f.giant>t)){f.en=Math.max(0,f.en-dt*20);if(!f.en)f.core=0}
+  }
+  if(!a||!f.hp||!v.hp)continue;
+  const u=t-a.start,k=a.k,d=a.d;
+  if(f.freeze>t||f.stun>t){f.tool=null;continue}
+  const rush=id===4?k===11?245:k===13?395:k===9?76:0:k===13?245:0;
+  if(rush){
+   const step=rush*Math.min(1,u/(k===13&&id===4?.56:.32))-(a.travel||0);
+   a.travel=(a.travel||0)+step;
+   f.x+=d*Math.max(0,Math.min(step,(v.x-f.x)*d-125))
+  }
+  const beats=id===4?k===9?[.2,.4]:k===13?[.42,.59,.78]:k===11&&a.name!=='Balanced'?[.34]:[]:
+   ({2:[.31],9:[.69],11:[.21,.39],12:[.43],13:[.24]})[k]||[];
+  while(a.n<beats.length&&u>=beats[a.n]){
+   a.n++;
+   const last=a.n===beats.length;
+   const reach=id===4?(f.giant>t?340:226):k===12?535:k===9?291:234;
+   if(Math.abs(v.x-f.x)>reach||k!==12&&(v.x-f.x)*d<0||k===9&&id===5&&(v.z>72||v.leap>g.begin+t*1000))continue;
+   const power=id===4?k===9?8:k===11?16:last?10:4:k===9?24:k===11?last?7+a.energy*4:7:k===12?12:14;
+   if(deal(i,power,id===4&&k===9)){
+    a.impact=t;
+    if(last)v.x=Math.max(g.wall||60,Math.min(1200-(g.wall||60),v.x+d*(k===13?125:42)))
+   }
+  }
+  if(t>=a.end)f.tool=null
+ }
+}
+
+function fended(g,i,t){
+ const v=g.p[1-i];
+ return v.dodgeCore>t||g.ids[i]===34&&v.veil>t&&Math.abs(v.x-g.p[i].x)<255
 }

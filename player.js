@@ -232,7 +232,7 @@ function netFrame(clock){
   if(f.z>0&&age>=.81)f.landed=g.t;f.z=age>=0&&age<.81?Math.max(0,980*age*(.81-age)):0;
   f.vy=f.z?980*(.81-2*age):0;f.dodge=(src.dodge-m.begin)/1000;
   if(f.move&&g.t-f.move.start>.32)f.move=null;
-  for(const key of ['skill','amp','cooldowns','curseUntil','curseReady','art','lock','seal','fear','hoodAt','field','hand','blade','drawAt','vowed','freeze','status','cool','nails','dot','sparks','sparkAt'])f[key]=src[key];
+  for(const key of ['tool','stored','veil','fence','mask','core','wear','repair','giant','skill','amp','cooldowns','curseUntil','curseReady','art','lock','seal','fear','hoodAt','field','hand','blade','drawAt','vowed','freeze','status','cool','nails','dot','sparks','sparkAt'])f[key]=src[key];
   f.guarding=src.block;f.wait=(src.next-m.begin)/1000;
   f.rika=src.pet&&src.until>nt&&g.ids[i]===32?{start:(src.until-16000-m.begin)/1000}:null;
   f.summoned=src.pet&&src.until>nt&&g.ids[i]===35;
