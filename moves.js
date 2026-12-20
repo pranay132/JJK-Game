@@ -1,7 +1,7 @@
 // Shared simulation. All technique timers use seconds from the start of a round.
 const arts='Fearless|Ember Insects|Battō|Cheap Shot|Drumming Beat|Hammer Slam|Cursed Speech|Four-Arm Combo|Blood-Guided Arrow|Wing King|Hairpin|Rot Technique|Bird Strike|Coffin Countdown|Divine Dog: Totality|Contractual Re-Creation|Boogie Woogie|Cursed Buds|Ratio Strike|Tidal Wave|Shutter Doors|Lightning Discharge|Piercing Blood|Frost Calm|Garuda Kick|Liquid Metal|Auto Counter|Inverted Spear|Split Soul Katana|Projection Sorcery|Miracle Cannon|Idle Transfiguration|Summon Rika|Maximum: Uzumaki|Hollow Purple|Dismantle'.split('|');
 function duelHP(id,base){return id===27?100000:id===1&&base===2000?2400:base}
-function curseSpeed(f,t){return f.curseUntil>t?2:f.giant>t?1.45:f.core===1?1.28:1}
+function curseSpeed(f,t){return (f.curseUntil>t?2:f.giant>t?1.45:1)*(f.slow>t?1-.13*f.stacks:1)}
 function startCurse(f,id,t){
  if(id!==27||f.en<50||f.curseReady>t||f.stun>t||f.freeze>t||f.lock>t||f.seal>t||!f.hp)return false;
  f.en-=50;f.curseUntil=t+5;f.curseReady=t+18;f.dot=null;
@@ -163,7 +163,7 @@ function parry(g,i,t,deal){
 }
 function strength(g,i,t){
  const f=g.p[i],id=g.ids[i];
- return (f.giant>t?1.85:f.core===1?1.32:f.core===2?1.13:1)*(id===0?1.14:id===1?1.12:1)*(f.fear>t?1.65:1)*(g.p[1-i].fear>t?.65:1)
+ return (f.giant>t?1.85:f.slow>t?1-.1*f.stacks:1)*(id===0?1.14:id===1?1.12:1)*(f.fear>t?1.65:1)*(g.p[1-i].fear>t?.65:1)
 }
 function bladeSpec(f,id,k){
  if(k===0&&(id===2&&!f.vowed||id===3&&!f.hand))return ['Sword Slash',0,id===2?.155:.135,.34];
@@ -251,43 +251,80 @@ function bladeTick(g,t,deal){
 }
 
 const third={
- 4:{2:['Gorilla Mode',15,.24,1],3:['Giant Domain',55,.42,14],9:['Drumming Beat',12,.59,3],11:['Triceratops',15,.57,2],12:['Core Shuffle',10,.2,7],13:['Toge Rush',28,1,8]},
+ 4:{2:['Body Check',15,.48,1.8],3:['Bear Domain',55,.42,14],9:['Drumming Beat',12,.59,3]},
+ 6:{2:["Don't Move",15,.41,4],3:['Explode',26,.65,5],9:['Control Set',0,.1,.18],11:['Get Crushed',24,.53,4],12:['Plummet',20,.53,4],13:['Blast Away',18,.51,3]},
+ 7:{2:['Cleaver',12,.61,2],3:['Black Mucus',15,.65,2.3],9:['Crushing Jaws',15,.71,4],11:['Wing Throw',20,.45,4],12:['Pounce',12,.59,3],13:['Tail Sting',10,.66,3]},
  5:{2:['Axe Swing',15,.49,1.4],3:['Targeted Veil',30,.25,10],9:['Hammer Slam',0,.96,3.6],11:['Dragon-Bone',20,.53,4],12:['Hand Sword',15,.88,4],13:['Ambush',12,.39,3]}
 };
+
+const commands={2:["Sleep",25,.46,8],3:["Run Away",12,.52,4],11:["Get Twisted",20,.56,4],12:["Return",15,.46,3],13:['Blast Away',18,.51,3],9:['Attack Set',0,.1,.18]};
 function thirdSpec(id,k,f){
- if(id===4&&((k===2&&f.core===1)||(k===11&&f.core===2)))return ['Balanced',0,.18,.45];
+ if(id===6&&f.utility)return commands[k];
+ if(id===7&&k===13&&f.en>=45)return ['Directed Poison',45,.66,6];
  return third[id]?.[k]
 }
-function coreBlocked(f,k,t){
- return ([2,3,11].includes(k)&&f.giant>t)||f.repair?.[k===11?2:k===2||k===3||k===9?1:0]>t
-}
+function commandKey(id,k,f){return id===6&&f.utility&&k!==9&&k!==13?20+k:k}
 function thirdUse(g,i,k,t){
- const f=g.p[i],v=g.p[1-i],id=g.ids[i],spec=thirdSpec(id,k,f);
- if(!spec||!f.hp||f.lock>t||f.freeze>t||f.stun>t||f.seal>t||f.cooldowns?.[k]>t||id===4&&coreBlocked(f,k,t))return false;
+ const f=g.p[i],v=g.p[1-i],id=g.ids[i],spec=thirdSpec(id,k,f),slot=commandKey(id,k,f);
+ if(!spec||!f.hp||f.lock>t||f.freeze>t||f.stun>t||f.seal>t||f.cooldowns?.[slot]>t)return false;
  const [name,cost,duration,cd]=spec;
  if(f.en<cost)return false;
- f.en-=cost;(f.cooldowns??={})[k]=t+cd;
+ f.en-=cost;(f.cooldowns??={})[slot]=t+cd;
  const a=f.tool={k,name,start:t,end:t+duration,d:Math.sign(v.x-f.x)||1,x:f.x,n:0};
  f.lock=a.end;
- if(id===4){
-  if(name==='Balanced')f.core=0;
-  else if(k===3){f.giant=t+7;f.core=1;f.wear=0;f.mask=0}
-  else if(k===2||k===9)f.core=1;
-  else if(k===11)f.core=2;
-  else if(k===12){f.mask=t+3;f.wear=0;f.wearByCore={};f.dodgeCore=t+.32}
-  else if(k===13&&Math.abs(v.x-f.x)<620&&!(v.amp>t))v.freeze=t+.69;
- }else{
+ if(id===4&&k===3)f.giant=t+7;
+ if(id===6&&k===9)f.utility=!f.utility;
+ if(id===5){
   if(k===3){f.veil=t+5;if(g.ids[1-i]===34){f.gateDir=a.d;f.fence=f.x+a.d*135}}
   if(k===11){a.energy=f.stored||0;f.stored=0}
  }
  return true
 }
-function coreDamage(f,n,t){
+function coreDamage(f){
  if(f.smith)f.stored=Math.min(3,(f.stored||0)+1);
- if(!f.core||f.giant>t||f.mask>t)return;
- f.wearByCore??={};f.wear=(f.wearByCore[f.core]||0)+n/(f.max||2000);f.wearByCore[f.core]=f.wear;
- if(f.wear>=.25){f.wearByCore[f.core]=0;f.tool=null;(f.repair??={})[f.core]=t+6;f.core=0;f.wear=0}
+ if(f.sleep){if(f.freeze===f.sleep){f.freeze=0;if(f.stun===f.sleep)f.stun=0}f.sleep=0}
 }
+function commandTick(g,i,a,t,deal){
+ const f=g.p[i],v=g.p[1-i],voice=g.ids[i]===6,k=a.k,u=t-a.start,d=a.d,name=a.name;
+ const bound=x=>Math.max(g.wall||60,Math.min(1200-(g.wall||60),x));
+ const rush=voice?0:({2:195,9:160,12:355,13:110})[k]||0;
+ if(rush){
+  const r=rush*Math.min(1,u/.26);
+  f.x=bound(f.x+d*Math.max(0,Math.min(r-(a.travel||0),(v.x-f.x)*d-123)));a.travel=r
+ }
+ const beats=voice?k===9?[]:name==='Explode'?[.18,.32,.46]:[.17]:({2:[.2,.29,.38,.47],3:[.43],9:[.24,.38,.52],11:[.16],12:[.39],13:[.3]})[k];
+ while(a.n<beats.length&&u>=beats[a.n]){
+  a.n++;const last=a.n===beats.length,dx=v.x-f.x;
+  if(!voice&&k===3&&(v.z>125||v.leap>g.begin+t*1000+200))continue;
+  if(!voice&&(dx*d<0||Math.abs(dx)>({2:226,3:590,9:215,11:171,12:238,13:362})[k]))continue;
+  if(voice&&(v.amp>t||v.curseUntil>t||fieldUp(v,t)))continue;
+  a.impact=t;
+  if(name==='Return'){
+   if(g.allies?.side===1-i)for(const unit of g.allies.units)unit.hp=0;
+   v.rika=null;v.until=0;v.summoned=false;continue
+  }
+  const power=voice?({'Explode':6,'Get Crushed':19,'Get Twisted':14,'Blast Away':12,'Plummet':17})[name]:({2:3.5,3:7,9:5,11:15,12:13,13:name==='Directed Poison'?19:11})[k];
+  if(power&&!deal(i,power,!voice&&k===11))continue;
+  const freeze=seconds=>{v.freeze=Math.max(v.freeze||0,t+seconds);v.move=null;v.tool=null;v.burst=null;v.block=false};
+  if(voice){
+   if(name==="Don't Move"||name==='Sleep'){
+    freeze(name==='Sleep'?2.5:1.28);v.sleep=name==='Sleep'?v.freeze:0;g.combo=0
+   }
+   if(name==='Run Away'){v.retreat=t+.85;v.away=d;freeze(.85)}
+   if(name==='Blast Away')v.x=bound(v.x+d*243);
+   if(name==='Get Twisted'||name==='Get Crushed'||name==='Plummet'){
+    freeze(.48);v.distort=name;v.bent=t+.48;
+    if(name==='Plummet'){v.z=v.vy=v.leap=0}
+   }
+  }else{
+   if(k===3){v.stacks=Math.min(3,(v.slow>t?v.stacks:0)+1);v.slow=t+6}
+   if(k===9&&!last){freeze(.19);v.x=bound(f.x+d*126)}
+   if(k===11||k===9&&last){v.x=bound(f.x+d*309);if(g.begin!=null)v.leap=g.begin+t*1000+810;else {v.inertia=0;v.vy=630}}
+   if(name==='Directed Poison'){v.venom=3;v.toxin=t+.55}
+  }
+ }
+}
+
 function thirdTick(g,t,dt,deal){
  for(const [i,f] of g.p.entries()){
   const id=g.ids[i],v=g.p[1-i],a=f.tool;
@@ -298,27 +335,26 @@ function thirdTick(g,t,dt,deal){
     if(d*(v.x-f.fence)<0)v.x=Math.max(60,Math.min(1140,f.fence));
    }
   }
-  if(id===4){
-   if(f.giant&&t>=f.giant){f.core=0;f.giant=0}
-   if(f.core===1&&!(f.giant>t)){f.en=Math.max(0,f.en-dt*20);if(!f.en)f.core=0}
-  }
+  if(f.retreat>t)f.x=Math.max(g.wall||60,Math.min(1200-(g.wall||60),f.x+dt*f.away*336));
+  if(f.venom&&t>=f.toxin){f.venom--;f.toxin+=.55;deal(1-i,3,false)}
   if(!a||!f.hp||!v.hp)continue;
   const u=t-a.start,k=a.k,d=a.d;
   if(f.freeze>t||f.stun>t){f.tool=null;continue}
-  const rush=id===4?k===11?245:k===13?395:k===9?76:0:k===13?245:0;
+  if(id===6||id===7){commandTick(g,i,a,t,deal);if(t>=a.end)f.tool=null;continue}
+  const rush=id===4?k===2?160:k===9?76:0:k===13?245:0;
   if(rush){
    const step=rush*Math.min(1,u/(k===13&&id===4?.56:.32))-(a.travel||0);
    a.travel=(a.travel||0)+step;
    f.x+=d*Math.max(0,Math.min(step,(v.x-f.x)*d-125))
   }
-  const beats=id===4?k===9?[.2,.4]:k===13?[.42,.59,.78]:k===11&&a.name!=='Balanced'?[.34]:[]:
+  const beats=id===4?k===9?[.2,.4]:k===2?[.28]:[]:
    ({2:[.31],9:[.69],11:[.21,.39],12:[.43],13:[.24]})[k]||[];
   while(a.n<beats.length&&u>=beats[a.n]){
    a.n++;
    const last=a.n===beats.length;
-   const reach=id===4?(f.giant>t?340:226):k===12?535:k===9?291:234;
+   const reach=id===4?(f.giant>t?283:226):k===12?535:k===9?291:234;
    if(Math.abs(v.x-f.x)>reach||k!==12&&(v.x-f.x)*d<0||k===9&&id===5&&(v.z>72||v.leap>g.begin+t*1000))continue;
-   const power=id===4?k===9?8:k===11?16:last?10:4:k===9?24:k===11?last?7+a.energy*4:7:k===12?12:14;
+   const power=id===4?k===9?8:13:k===9?24:k===11?last?7+a.energy*4:7:k===12?12:14;
    if(deal(i,power,id===4&&k===9)){
     a.impact=t;
     if(last)v.x=Math.max(g.wall||60,Math.min(1200-(g.wall||60),v.x+d*(k===13?125:42)))
@@ -330,5 +366,5 @@ function thirdTick(g,t,dt,deal){
 
 function fended(g,i,t){
  const v=g.p[1-i];
- return v.dodgeCore>t||g.ids[i]===34&&v.veil>t&&Math.abs(v.x-g.p[i].x)<255
+ return g.ids[i]===34&&v.veil>t&&Math.abs(v.x-g.p[i].x)<255
 }
