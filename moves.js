@@ -252,20 +252,17 @@ function bladeTick(g,t,deal){
 
 const third={
  4:{2:['Body Check',15,.48,1.8],3:['Bear Domain',55,.42,14],9:['Drumming Beat',12,.59,3]},
- 6:{2:["Don't Move",15,.41,4],3:['Explode',26,.65,5],9:['Control Set',0,.1,.18],11:['Get Crushed',24,.53,4],12:['Plummet',20,.53,4],13:['Blast Away',18,.51,3]},
+ 6:{2:["Don't Move",15,.41,4],3:['Explode',26,.65,5],11:['Get Crushed',24,.53,4],12:['Plummet',20,.53,4]},
  7:{2:['Cleaver',12,.61,2],3:['Black Mucus',15,.65,2.3],9:['Crushing Jaws',15,.71,4],11:['Wing Throw',20,.45,4],12:['Pounce',12,.59,3],13:['Tail Sting',10,.66,3]},
  5:{2:['Axe Swing',15,.49,1.4],3:['Targeted Veil',30,.25,10],9:['Hammer Slam',0,.96,3.6],11:['Dragon-Bone',20,.53,4],12:['Hand Sword',15,.88,4],13:['Ambush',12,.39,3]}
 };
 
-const commands={2:["Sleep",25,.46,8],3:["Run Away",12,.52,4],11:["Get Twisted",20,.56,4],12:["Return",15,.46,3],13:['Blast Away',18,.51,3],9:['Attack Set',0,.1,.18]};
 function thirdSpec(id,k,f){
- if(id===6&&f.utility)return commands[k];
  if(id===7&&k===13&&f.en>=45)return ['Directed Poison',45,.66,6];
  return third[id]?.[k]
 }
-function commandKey(id,k,f){return id===6&&f.utility&&k!==9&&k!==13?20+k:k}
 function thirdUse(g,i,k,t){
- const f=g.p[i],v=g.p[1-i],id=g.ids[i],spec=thirdSpec(id,k,f),slot=commandKey(id,k,f);
+ const f=g.p[i],v=g.p[1-i],id=g.ids[i],spec=thirdSpec(id,k,f),slot=k;
  if(!spec||!f.hp||f.lock>t||f.freeze>t||f.stun>t||f.seal>t||f.cooldowns?.[slot]>t)return false;
  const [name,cost,duration,cd]=spec;
  if(f.en<cost)return false;
@@ -273,7 +270,6 @@ function thirdUse(g,i,k,t){
  const a=f.tool={k,name,start:t,end:t+duration,d:Math.sign(v.x-f.x)||1,x:f.x,n:0};
  f.lock=a.end;
  if(id===4&&k===3)f.giant=t+7;
- if(id===6&&k===9)f.utility=!f.utility;
  if(id===5){
   if(k===3){f.veil=t+5;if(g.ids[1-i]===34){f.gateDir=a.d;f.fence=f.x+a.d*135}}
   if(k===11){a.energy=f.stored||0;f.stored=0}
@@ -282,7 +278,6 @@ function thirdUse(g,i,k,t){
 }
 function coreDamage(f){
  if(f.smith)f.stored=Math.min(3,(f.stored||0)+1);
- if(f.sleep){if(f.freeze===f.sleep){f.freeze=0;if(f.stun===f.sleep)f.stun=0}f.sleep=0}
 }
 function commandTick(g,i,a,t,deal){
  const f=g.p[i],v=g.p[1-i],voice=g.ids[i]===6,k=a.k,u=t-a.start,d=a.d,name=a.name;
@@ -299,20 +294,14 @@ function commandTick(g,i,a,t,deal){
   if(!voice&&(dx*d<0||Math.abs(dx)>({2:226,3:590,9:215,11:171,12:238,13:362})[k]))continue;
   if(voice&&(v.amp>t||v.curseUntil>t||fieldUp(v,t)))continue;
   a.impact=t;
-  if(name==='Return'){
-   if(g.allies?.side===1-i)for(const unit of g.allies.units)unit.hp=0;
-   v.rika=null;v.until=0;v.summoned=false;continue
-  }
-  const power=voice?({'Explode':6,'Get Crushed':19,'Get Twisted':14,'Blast Away':12,'Plummet':17})[name]:({2:3.5,3:7,9:5,11:15,12:13,13:name==='Directed Poison'?19:11})[k];
+  const power=voice?({'Explode':6,'Get Crushed':19,'Plummet':17})[name]:({2:3.5,3:7,9:5,11:15,12:13,13:name==='Directed Poison'?19:11})[k];
   if(power&&!deal(i,power,!voice&&k===11))continue;
   const freeze=seconds=>{v.freeze=Math.max(v.freeze||0,t+seconds);v.move=null;v.tool=null;v.burst=null;v.block=false};
   if(voice){
-   if(name==="Don't Move"||name==='Sleep'){
-    freeze(name==='Sleep'?2.5:1.28);v.sleep=name==='Sleep'?v.freeze:0;g.combo=0
+   if(name==="Don't Move"){
+    freeze(1.28);g.combo=0
    }
-   if(name==='Run Away'){v.retreat=t+.85;v.away=d;freeze(.85)}
-   if(name==='Blast Away')v.x=bound(v.x+d*243);
-   if(name==='Get Twisted'||name==='Get Crushed'||name==='Plummet'){
+   if(name==='Get Crushed'||name==='Plummet'){
     freeze(.48);v.distort=name;v.bent=t+.48;
     if(name==='Plummet'){v.z=v.vy=v.leap=0}
    }
@@ -335,7 +324,6 @@ function thirdTick(g,t,dt,deal){
     if(d*(v.x-f.fence)<0)v.x=Math.max(60,Math.min(1140,f.fence));
    }
   }
-  if(f.retreat>t)f.x=Math.max(g.wall||60,Math.min(1200-(g.wall||60),f.x+dt*f.away*336));
   if(f.venom&&t>=f.toxin){f.venom--;f.toxin+=.55;deal(1-i,3,false)}
   if(!a||!f.hp||!v.hp)continue;
   const u=t-a.start,k=a.k,d=a.d;

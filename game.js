@@ -742,7 +742,7 @@ function update(dt){
    }
    else if(third[g.ids[1]]){
     const pick=(b.rotation=(b.rotation||0)+1);
-    const opts=g.ids[1]===4?[3,9,2]:g.ids[1]===6?[[2,3],[11,13],[12,2],[9],[2,11],[3,13],[9]][pick%7]:g.ids[1]===7?(d>355?[3,12]:[[9,2],[11,13],[3,2],[13,12],[2,9]][pick%5]):d>295?[12,13]:[9,2,11,13];
+    const opts=g.ids[1]===4?[3,9,2]:g.ids[1]===6?[[2,3],[11,2],[12,3],[3,11]][pick%4]:g.ids[1]===7?(d>355?[3,12]:[[9,2],[11,13],[3,2],[13,12],[2,9]][pick%5]):d>295?[12,13]:[9,2,11,13];
     if(!opts.some(k=>localThird(1,k)))windup(1,0)
    }
    else if(botSkill(g,d)){}
@@ -846,8 +846,7 @@ function render(){
   const glow=big?'#dc70ff':'#3deaff';
   ctx.translate(extended?0:-wind*12,-air);
   if(f.tool?.name==='Pounce')ctx.translate(0,-98*Math.sin(Math.PI*clamp((t-f.tool.start)/.55,0,1)));
-  if(f.bent>t){const q=Math.sin((f.bent-t)*Math.PI/.48);if(f.distort==='Get Twisted')ctx.rotate(.46*q);else ctx.scale(1+.14*q,1-.38*q)}
-  if(f.sleep>t)ctx.rotate(-.36);
+  if(f.bent>t){const q=Math.sin((f.bent-t)*Math.PI/.48);ctx.scale(1+.14*q,1-.38*q)}
   if(f.z>0){
    if(!reduceEffects&&extended&&kick)ctx.rotate(-.23+clamp(-f.vy/2400,-.18,.33));
    if(extended&&!spell&&!charge){
@@ -1447,6 +1446,7 @@ function paintBlade(g,i){
 function localThird(i,k){
  const g=game,f=g.p[i],t=g.t;
  if(!g.running||g.cinema||g.fusion||g.cast||g.coffin||g.allies?.intro||(!i&&holds.size)||f.move||f.wait>t)return false;
+ if(!thirdSpec(g.ids[i],k,f))return false;
  if(g.online){onlineKey(k);return true}
  if(!thirdUse(g,i,k,t))return false;
  if(g.stage===3&&!i&&[2,3].includes(k)&&g.p[1].tool?.k===9&&t-g.p[1].tool.start<.69){
@@ -1460,7 +1460,7 @@ function thirdHUD(g,keys){
   const b=k===9?$('#signature'):k>=11?skillButtons[k-11]:keys[k];
   const spec=thirdSpec(id,k,f);if(!spec){b.hidden=true;continue}
   const [name,cost]=spec;
-  const cd=(f.cooldowns?.[commandKey(id,k,f)]||0)-t;
+  const cd=(f.cooldowns?.[k]||0)-t;
   const hint=id===4&&k===3&&f.giant>t?(f.giant-t).toFixed(1)+'s':cd>0?Math.ceil(cd)+'s':(k>=11?k-10+' · ':k===9?'F · ':'')+(k===11&&id===5?(f.stored||0)+'/3':cost+' EN');
   b.hidden=!!g.cast||!!g.cinema;b.disabled=cd>0||f.en<cost||f.lock>t||f.wait>t||f.freeze>t||f.stun>t||f.seal>t||!!g.coffin;
   const html=name+'<small>'+hint+'</small>';
