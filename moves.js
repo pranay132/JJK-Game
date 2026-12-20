@@ -253,7 +253,7 @@ function bladeTick(g,t,deal){
 const third={
  4:{2:['Body Check',15,.48,1.8],3:['Bear Domain',55,.42,14],9:['Drumming Beat',12,.59,3]},
  6:{2:["Don't Move",15,.41,4],3:['Explode',26,.65,5],11:['Get Crushed',24,.53,4],12:['Plummet',20,.53,4]},
- 7:{2:['Cleaver',12,.61,2],3:['Black Mucus',15,.65,2.3],9:['Crushing Jaws',15,.71,4],11:['Wing Throw',20,.45,4],12:['Pounce',12,.59,3],13:['Tail Sting',10,.66,3]},
+ 7:{2:['Cleaver',12,.61,2],3:['Black Mucus',15,.65,2.3],12:['Pounce',12,.59,3],13:['Tail Sting',10,.66,3]},
  5:{2:['Axe Swing',15,.49,1.4],3:['Targeted Veil',30,.25,10],9:['Hammer Slam',0,.96,3.6],11:['Dragon-Bone',20,.53,4],12:['Hand Sword',15,.88,4],13:['Ambush',12,.39,3]}
 };
 
@@ -282,20 +282,20 @@ function coreDamage(f){
 function commandTick(g,i,a,t,deal){
  const f=g.p[i],v=g.p[1-i],voice=g.ids[i]===6,k=a.k,u=t-a.start,d=a.d,name=a.name;
  const bound=x=>Math.max(g.wall||60,Math.min(1200-(g.wall||60),x));
- const rush=voice?0:({2:195,9:160,12:355,13:110})[k]||0;
+ const rush=voice?0:({2:195,12:355,13:110})[k]||0;
  if(rush){
   const r=rush*Math.min(1,u/.26);
   f.x=bound(f.x+d*Math.max(0,Math.min(r-(a.travel||0),(v.x-f.x)*d-123)));a.travel=r
  }
- const beats=voice?k===9?[]:name==='Explode'?[.18,.32,.46]:[.17]:({2:[.2,.29,.38,.47],3:[.43],9:[.24,.38,.52],11:[.16],12:[.39],13:[.3]})[k];
+ const beats=voice?k===9?[]:name==='Explode'?[.18,.32,.46]:[.17]:({2:[.2,.29,.38,.47],3:[.43],12:[.39],13:[.3]})[k];
  while(a.n<beats.length&&u>=beats[a.n]){
-  a.n++;const last=a.n===beats.length,dx=v.x-f.x;
+  a.n++;const dx=v.x-f.x;
   if(!voice&&k===3&&(v.z>125||v.leap>g.begin+t*1000+200))continue;
-  if(!voice&&(dx*d<0||Math.abs(dx)>({2:226,3:590,9:215,11:171,12:238,13:362})[k]))continue;
+  if(!voice&&(dx*d<0||Math.abs(dx)>({2:226,3:590,12:238,13:362})[k]))continue;
   if(voice&&(v.amp>t||v.curseUntil>t||fieldUp(v,t)))continue;
   a.impact=t;
-  const power=voice?({'Explode':6,'Get Crushed':19,'Plummet':17})[name]:({2:3.5,3:7,9:5,11:15,12:13,13:name==='Directed Poison'?19:11})[k];
-  if(power&&!deal(i,power,!voice&&k===11))continue;
+  const power=voice?({'Explode':6,'Get Crushed':19,'Plummet':17})[name]:({2:3.5,3:7,12:13,13:name==='Directed Poison'?19:11})[k];
+  if(power&&!deal(i,power,false))continue;
   const freeze=seconds=>{v.freeze=Math.max(v.freeze||0,t+seconds);v.move=null;v.tool=null;v.burst=null;v.block=false};
   if(voice){
    if(name==="Don't Move"){
@@ -307,8 +307,6 @@ function commandTick(g,i,a,t,deal){
    }
   }else{
    if(k===3){v.stacks=Math.min(3,(v.slow>t?v.stacks:0)+1);v.slow=t+6}
-   if(k===9&&!last){freeze(.19);v.x=bound(f.x+d*126)}
-   if(k===11||k===9&&last){v.x=bound(f.x+d*309);if(g.begin!=null)v.leap=g.begin+t*1000+810;else {v.inertia=0;v.vy=630}}
    if(name==='Directed Poison'){v.venom=3;v.toxin=t+.55}
   }
  }

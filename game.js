@@ -742,7 +742,7 @@ function update(dt){
    }
    else if(third[g.ids[1]]){
     const pick=(b.rotation=(b.rotation||0)+1);
-    const opts=g.ids[1]===4?[3,9,2]:g.ids[1]===6?[[2,3],[11,2],[12,3],[3,11]][pick%4]:g.ids[1]===7?(d>355?[3,12]:[[9,2],[11,13],[3,2],[13,12],[2,9]][pick%5]):d>295?[12,13]:[9,2,11,13];
+    const opts=g.ids[1]===4?[3,9,2]:g.ids[1]===6?[[2,3],[11,2],[12,3],[3,11]][pick%4]:g.ids[1]===7?(d>355?[3,12]:[[2,13],[13,2],[3,2],[12,13]][pick%4]):d>295?[12,13]:[9,2,11,13];
     if(!opts.some(k=>localThird(1,k)))windup(1,0)
    }
    else if(botSkill(g,d)){}
@@ -1469,7 +1469,7 @@ function thirdHUD(g,keys){
 }
 function rushPose(f,t){
  const a=f.tool;if(!a)return false;
- const beats={'Body Check':[.28],'Drumming Beat':[.2,.4],'Cleaver':[.2,.29,.38,.47],'Crushing Jaws':[.24,.38,.52],'Pounce':[.39]};
+ const beats={'Body Check':[.28],'Drumming Beat':[.2,.4],'Cleaver':[.2,.29,.38,.47],'Pounce':[.39]};
  return beats[a.name]?.some(p=>t-a.start>=p-.04&&t-a.start<p+.07)
 }
 function metalPath(path,fill,line='#131322'){
@@ -1562,10 +1562,7 @@ function commandFX(g,i,a,t){
    ctx.translate(0,375);ctx.scale(Math.sin(q*Math.PI),1);
    metalPath('M0 0Q105 6 277 -68L357 -102L277 -42Q40 65 0 24Z',a.name==='Directed Poison'?'#7653a3':'#526548');
    for(let j=0;j<7;j++)trail('#1a2025',4,j*37,3-j*j*1.15,j*37+11,28-j*j*1.3)
-  }else if(a.k===9){
-   const y=12+Math.abs(Math.sin(u*23))*32;
-   for(const m of [-1,1]){ctx.save();ctx.translate(53,290);ctx.scale(1,m*y/40);metalPath('M0 0 Q55 62 98 2Q53 92 0 23Z','#d1ce97');ctx.restore()}
-  }else if(a.k===12||a.k===11){
+  }else if(a.k===12){
    for(const m of [-1,1]){ctx.fillStyle='#a0f7e990';ctx.beginPath();ctx.ellipse(-65,240,78,19,m*Math.sin(44*u),0,7);ctx.fill()}
   }
  }
